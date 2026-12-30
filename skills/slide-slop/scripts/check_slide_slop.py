@@ -80,7 +80,9 @@ RAW_LATEX_DELIM_RE = re.compile(
     r"|\\\[[^\]]+\\\]"
     r"|(?<!\\)\$(?!\s)(?=[^$]*?(?:\\[A-Za-z]+|[_^]\{?[^$\s]+\}?|[=<>]))[^$\n]+(?<!\s)\$"
 )
-RAW_LATEX_SUBSUP_RE = re.compile(r"[A-Za-z0-9)\]}][_^]\{[^{}]{1,40}\}")
+RAW_LATEX_SUBSUP_RE = re.compile(
+    r"(?:\\[A-Za-z]+|[A-Za-z][A-Za-z0-9]*|[0-9)\]}])[_^]\{[^{}]{1,40}\}(?:[_^](?:\{[^{}]{1,40}\}|[A-Za-z0-9]))*"
+)
 
 CITATION_RE = re.compile(
     r"(?i)(?:nguồn|source|sources|citation|ref(?:erence)?s?|data\s*source|"
@@ -629,8 +631,15 @@ def _has_quantitative_metric(text: str) -> bool:
     return False
 
 
+PLACEHOLDER_CITATION_RE = re.compile(
+    r"(?i)(?:\[\s*cần\s+bổ\s+sung|\[要確認|\bunverified\b\]|\bTBD\b\]|\bTODO\b\])"
+)
+
+
 def _slide_has_citation(all_texts: list[str], shape_names: list[str]) -> bool:
     for name, txt in zip(shape_names, all_texts):
+        if PLACEHOLDER_CITATION_RE.search(txt):
+            continue
         if name.lower() in {"source", "citation"} and txt.strip():
             return True
         if CITATION_RE.search(txt) or JP_FOOTNOTE_SOURCE_RE.search(txt):

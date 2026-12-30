@@ -463,6 +463,79 @@ def _compute_pptx_layout_safe_rect(layout, master, slide_w_in: float, slide_h_in
     ], footer_bar_hex
 
 
+def _extract_pptx_slide_backgrounds(working_pptx: Path, out_dir: Path) -> tuple[dict[str, str], list[Image.Image]]:
+    """Extract per-slide <p:bg><p:bgPr><a:blipFill> background images from a PPTX package."""
+    backgrounds: dict[str, str] = {}
+    sample_images: list[Image.Image] = []
+    slide_bg_members: list[tuple[int, str]] = []
+    import re as _re
+    import posixpath
+
+    with zipfile.ZipFile(working_pptx, "r") as z:
+        names = set(z.namelist())
+        slide_files = sorted(
+            (n for n in names if _re.fullmatch(r"ppt/slides/slide(\d+)\.xml", n)),
+            key=lambda n: int(_re.search(r"slide(\d+)\.xml$", n).group(1)),
+        )
+        for sfile in slide_files:
+            s_num = int(_re.search(r"slide(\d+)\.xml$", sfile).group(1))
+            s_xml = z.read(sfile).decode("utf-8", "ignore")
+            m_rid = _re.search(r"<p:bg>.*?r:embed=\"([^\"]+)\".*?</p:bg>", s_xml, _re.S)
+            if not m_rid:
+                continue
+            rel_file = f"ppt/slides/_rels/slide{s_num}.xml.rels"
+            if rel_file not in names:
+                continue
+            r_xml = z.read(rel_file).decode("utf-8", "ignore")
+            m_tgt = _re.search(rf'Id="{_re.escape(m_rid.group(1))}"[^>]*Target="([^"]+)"', r_xml)
+            if not m_tgt:
+                m_tgt = _re.search(rf'Target="([^"]+)"[^>]*Id="{_re.escape(m_rid.group(1))}"', r_xml)
+            if not m_tgt:
+                continue
+            resolved = posixpath.normpath(posixpath.join("ppt/slides", m_tgt.group(1)))
+            if resolved in names:
+                slide_bg_members.append((s_num, resolved))
+
+        if not slide_bg_members:
+            return backgrounds, sample_images
+
+        by_idx = dict(slide_bg_members)
+        all_nums = [int(_re.search(r"slide(\d+)\.xml$", n).group(1)) for n in slide_files]
+        first_num, last_num = all_nums[0], all_nums[-1]
+        middle_targets = [m for idx, m in slide_bg_members if idx not in (first_num, last_num)]
+        if not middle_targets:
+            middle_targets = [m for _, m in slide_bg_members]
+
+        role_members: dict[str, str] = {}
+        if first_num in by_idx:
+            role_members["cover"] = by_idx[first_num]
+        if middle_targets:
+            role_members["content"] = Counter(middle_targets).most_common(1)[0][0]
+        if last_num in by_idx and last_num != first_num:
+            role_members["closing"] = by_idx[last_num]
+
+        out_dir.mkdir(parents=True, exist_ok=True)
+        saved_by_member: dict[str, Path] = {}
+        for role, member in role_members.items():
+            ext = Path(member).suffix.lower() or ".png"
+            if ext not in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
+                continue
+            if member in saved_by_member:
+                backgrounds[role] = str(saved_by_member[member])
+                continue
+            out_file = out_dir / f"bg_{role}{ext}"
+            out_file.write_bytes(z.read(member))
+            saved_by_member[member] = out_file
+            backgrounds[role] = str(out_file)
+            if role in ("content", "cover"):
+                try:
+                    with Image.open(out_file) as im:
+                        sample_images.append(im.convert("RGB").copy())
+                except Exception:
+                    pass
+    return backgrounds, sample_images
+
+
 def _extract_pptx(input_path: Path, mode: str, out_dir: Path) -> dict[str, Any]:
     from pptx import Presentation
 
@@ -568,6 +641,79 @@ def _extract_pptx(input_path: Path, mode: str, out_dir: Path) -> dict[str, Any]:
         not sh.is_placeholder for sh in prs.slide_layouts[content_idx].shapes
     )
 
+    cover_is_dark = bool(layouts_summary[cover_idx]["is_dark"])
+    divider_is_dark = bool(layouts_summary[divider_idx]["is_dark"])
+    closing_is_dark = bool(layouts_summary[closing_idx]["is_dark"])
+
+    backgrounds: dict[str, str] = {}
+    if mode in ("exact", "hybrid"):
+        backgrounds, bg_sample_imgs = _extract_pptx_slide_backgrounds(working_pptx, out_dir)
+        if backgrounds:
+            master_has_chrome = True
+            for role_key in ("cover", "closing"):
+                bp = backgrounds.get(role_key)
+                if bp and Path(bp).is_file():
+                    try:
+                        with Image.open(bp) as im:
+                            # Average luminance of center region where title text sits
+                            rgb = im.convert("RGB").resize((120, 68), Image.Resampling.BILINEAR)
+                            crop = rgb.crop((18, 14, 102, 54))
+                            px = list(_iter_rgb(crop))
+                            mean_luma = sum((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0 for r, g, b in px) / max(1, len(px))
+                            if role_key == "cover":
+                                cover_is_dark = mean_luma < 0.35
+                            else:
+                                closing_is_dark = mean_luma < 0.35
+                    except Exception:
+                        pass
+            content_bg_path = backgrounds.get("content")
+            if content_bg_path and Path(content_bg_path).is_file():
+                try:
+                    with Image.open(content_bg_path) as im:
+                        rgb = im.convert("RGB").resize((120, 68), Image.Resampling.BILINEAR)
+                        px_rows = []
+                        for ry in range(68):
+                            row = [rgb.getpixel((rx, ry)) for rx in range(120)]
+                            px_rows.append(
+                                [(0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0 < 0.75 for r, g, b in row]
+                            )
+                        mid_dark = sum(sum(px_rows[ry]) / 120.0 for ry in range(17, 42)) / 25.0
+                        if mid_dark < 0.15:
+                            # Scan upward inside bottom ~25% of slide to clear heavy decorative wave/footer badges
+                            chrome_top_row = None
+                            for ry in range(67, 50, -1):
+                                flags = px_rows[ry]
+                                all_dark = sum(flags) / 120.0
+                                max_q_dark = max(sum(flags[q * 30:(q + 1) * 30]) / 30.0 for q in range(4))
+                                if all_dark >= 0.20 or max_q_dark >= 0.55:
+                                    chrome_top_row = ry
+                                else:
+                                    break
+                            if chrome_top_row is not None:
+                                detected_bottom_in = round(min(1.60, (68 - chrome_top_row) / 68.0 * slide_h_in + 0.05), 2)
+                                if detected_bottom_in > content_bottom_in:
+                                    content_bottom_in = detected_bottom_in
+                                    max_safe_bottom = round(slide_h_in - content_bottom_in, 2)
+                                    if content_rect[1] + content_rect[3] > max_safe_bottom:
+                                        content_rect = [
+                                            content_rect[0],
+                                            content_rect[1],
+                                            content_rect[2],
+                                            round(max(3.5, max_safe_bottom - content_rect[1]), 2),
+                                        ]
+                except Exception:
+                    pass
+            if bg_sample_imgs:
+                sampled_pal = _sample_brand_palette(bg_sample_imgs)
+                if sampled_pal:
+                    # Prefer real artwork colors over untouched/generic dark-blue Office theme defaults
+                    cur_acc = str(palette_override.get("accent") or "").upper()
+                    if not cur_acc or cur_acc in OFFICE_DEFAULT_ACCENTS or cur_acc in {"#1F497D", "#0E2540"}:
+                        palette_override.update(sampled_pal)
+            warnings.append(
+                f"Extracted {len(backgrounds)} per-slide background image(s) from <p:bg> blipFill: {sorted(backgrounds.keys())}"
+            )
+
     page_num_color = "#5B6068"
     if detected_footer_bar_hex:
         page_num_color = "#FFFFFF" if _contrast_ratio("#FFFFFF", detected_footer_bar_hex) >= _contrast_ratio("#25282A", detected_footer_bar_hex) else "#25282A"
@@ -592,11 +738,12 @@ def _extract_pptx(input_path: Path, mode: str, out_dir: Path) -> dict[str, Any]:
             "closing": layouts_summary[closing_idx]["safe_rect_in"],
         },
         "master_has_chrome": master_has_chrome,
+        "backgrounds": backgrounds,
         "content_bottom_in": content_bottom_in,
         "page_num_color": page_num_color,
-        "cover_is_dark": layouts_summary[cover_idx]["is_dark"],
-        "divider_is_dark": layouts_summary[divider_idx]["is_dark"],
-        "closing_is_dark": layouts_summary[closing_idx]["is_dark"],
+        "cover_is_dark": cover_is_dark,
+        "divider_is_dark": divider_is_dark,
+        "closing_is_dark": closing_is_dark,
     }
 
     if mode in ("exact", "hybrid"):

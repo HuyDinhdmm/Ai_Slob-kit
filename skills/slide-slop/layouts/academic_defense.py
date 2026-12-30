@@ -3207,18 +3207,22 @@ def _cover_of_template(page: _Page, title, school: list[str]) -> None:
     part, ink, soft = str(data.get("section") or "").strip(), "text", "muted"
     left, _, inner, _ = deck.template.get("safe_zones", {}).get("closing" if closing else "cover") or (deck.x, 0, deck.inner, 0)
     used = page.slide.slide_layout.name
-    if any(one.get("name") == used and one.get("is_dark") for one in deck.template.get("pptx_layouts_summary", [])):
+    is_dark_cover = bool(deck.template.get("closing_is_dark" if closing else ("divider_is_dark" if divider else "cover_is_dark")))
+    if is_dark_cover or any(one.get("name") == used and one.get("is_dark") for one in deck.template.get("pptx_layouts_summary", [])):
         ink = soft = "background"
+    has_bg = bool((deck.brand.get("backgrounds") or deck.template.get("backgrounds") or {}).get("closing" if closing else "cover"))
     head = [] if closing or divider else [" · ".join(school)] if school else [part] if divider and part else []
     if head:
-        page.text((left, deck.top + 0.35, inner - deck.logo_room(), 0.6), head, deck.steps("cover_detail"), "organization", color=soft)
-    top, room = deck.height * 0.27, 1.85
+        head_y = deck.top + 0.95 if has_bg else deck.top + 0.35
+        page.text((left, head_y, inner - deck.logo_room(), 0.6), head, deck.steps("cover_detail"), "organization", color=soft)
+    top, room = deck.height * 0.27, 2.05
     subtitle = data.get("subtitle") or ("" if closing or divider else meta.get("subtitle"))
     pt, _ = _fit(lambda s: _stack([data["title"]], inner, s, bold=True), room, [*deck.steps("cover_title"), deck.sizes["title"][1]])
-    used = page.text((left, top, _balanced(data["title"], inner, pt), room), [data["title"]], [pt], "title", bold=True, color=ink, holder=title)
+    box_w = inner if has_bg else _balanced(data["title"], inner, pt)
+    used_h = page.text((left, top, box_w, room), [data["title"]], [pt], "title", bold=True, color=ink, holder=title)
     if title is not None:
-        title.height = Inches(used)
-    top += used + 0.25
+        title.height = Inches(used_h)
+    top += used_h + 0.35
     if subtitle:
         top += page.text((left, top, inner, 1.3), [subtitle], deck.steps("cover_detail"), "subtitle", color=soft) + 0.25
     if divider and page.bullets:
@@ -3538,6 +3542,32 @@ def _new_slide(prs, with_body: bool, chosen: int | None = None):
     return slide, title, body
 
 
+def _apply_extracted_bg(slide, prs, layout: str, deck: _Deck) -> bool:
+    """Layer extracted template background PNG (cover/content/divider/closing) behind slide shapes."""
+    bgs = (deck.brand.get("backgrounds") or deck.template.get("backgrounds") or {})
+    if not isinstance(bgs, dict) or not bgs:
+        return False
+    if layout == "cover":
+        key = "cover"
+    elif layout == "closing":
+        key = "closing"
+    elif layout == "section_divider":
+        key = "divider"
+    else:
+        key = "content"
+    raw_path = bgs.get(key) or (bgs.get("content") if key not in ("cover", "closing") else None)
+    if not raw_path:
+        return False
+    p = Path(str(raw_path))
+    if not p.is_file():
+        return False
+    pic = slide.shapes.add_picture(str(p), 0, 0, width=prs.slide_width, height=prs.slide_height)
+    sp_tree = slide.shapes._spTree
+    sp_tree.remove(pic._element)
+    sp_tree.insert(2, pic._element)  # right after nvGrpSpPr + grpSpPr -> behind all text/shapes
+    return True
+
+
 def render(prs, spec: dict, style: dict) -> list[str]:
     deck = _Deck(prs, spec, style)
     with_template = bool(spec["brand"].get("template_pptx"))
@@ -3555,9 +3585,11 @@ def render(prs, spec: dict, style: dict) -> list[str]:
         slide, title, body = _new_slide(prs, listing or layout == "references", chosen)
         page = _Page(slide, data, deck)
         page.composition = _compose(page)
-        if page.composition == "statement":
+        has_bg_img = _apply_extracted_bg(slide, prs, layout, deck)
+        if page.composition == "statement" and not has_bg_img:
             _dark(page)
-        _rail(page)
+        if not has_bg_img:
+            _rail(page)
         if layout in ("cover", "closing", "section_divider"):
             (_divider if layout == "section_divider" else _cover)(page, title)
             name = "cover"

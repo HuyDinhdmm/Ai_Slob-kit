@@ -82,6 +82,17 @@ BACKLOG_STYLES: dict[str, str] = {
     "consulting-mbb": "Đã đưa vào backlog sau v1.0 (không còn trong routing Sprint 1).",
 }
 
+SETUP_CONFIRM_PHRASE_RE = re.compile(
+    r"(?i)(?:hỏi\s+(?:lại\s+)?(?:set\s*up|setup)|không\s+tự\s*(?:set\s*up|setup)|xác\s+nhận\s+(?:set\s*up|setup))"
+)
+ACADEMIC_AUDIENCE_SIGNALS = {
+    "giảng viên",
+    "hội đồng",
+    "academic_committee",
+    "professor",
+    "peer_reviewers",
+}
+
 NEGATED_TRIGGER_PENALTY = 0.35
 ANTI_TRIGGER_PENALTY = 0.50
 
@@ -565,7 +576,14 @@ def _explicit_canva_result(
 
     fallback_style = bucket.get("fallback", "standard-clean")
     use_default = request.get("use_default") is True
-    require_style_confirmation = request.get("require_style_confirmation") is True
+    raw_confirm = request.get("require_style_confirmation")
+    require_style_confirmation = (
+        raw_confirm is True
+        or (
+            raw_confirm is not False
+            and bool(SETUP_CONFIRM_PHRASE_RE.search(_combine_request_text(request)))
+        )
+    )
 
     prompt_clear = top_score >= threshold and margin >= min_margin
     resolved_style: str | None = None
@@ -1008,6 +1026,55 @@ def _template_routing_slide(
 
     if local_sel is not None and local_sel["status"] == "SELECTED":
         mapped_style = str(local_sel["mapped_style_id"] or "standard-clean")
+        aud_set = {str(a).strip().lower() for a in ((profile or {}).get("audience") or [])}
+        if (
+            not legacy_routed
+            and (aud_set & ACADEMIC_AUDIENCE_SIGNALS)
+            and mapped_style != "academic-defense"
+            and "academic-defense" in packs
+        ):
+            acad_score = round(float(local_sel.get("match_score") or 0.5), 2)
+            local_sel["status"] = "DISAMBIGUATE"
+            local_sel["strategy"] = template_strategy
+            if canva_hints:
+                local_sel["canva_hints"] = canva_hints
+            local_sel["content_profile_summary"] = profile_summary
+            return {
+                "status": "DISAMBIGUATE",
+                "resolved_mode": mode,
+                "resolved_output": output_type,
+                "priority_chain": PRIORITY_CHAIN,
+                "confidence": acad_score,
+                "margin": 0.0,
+                "retry_required": True,
+                "requires_style_confirmation": True,
+                "question": (
+                    "Nội dung có đối tượng học thuật (giảng viên/hội đồng) nhưng archetype kỹ thuật "
+                    f"lại trỏ sang '{mapped_style}' — bạn chọn phong cách nào trước khi dựng?"
+                ),
+                "candidates": [
+                    {
+                        "style_id": "academic-defense",
+                        "score": acad_score,
+                        "description": packs["academic-defense"]["description"],
+                        "reason": "Khớp đối tượng học thuật (giảng viên/hội đồng).",
+                    },
+                    {
+                        "style_id": mapped_style,
+                        "archetype_id": local_sel.get("archetype_id"),
+                        "source": "local_archetype",
+                        "score": acad_score,
+                        "description": local_sel.get("selected_name") or mapped_style,
+                    },
+                ],
+                "fallback_style": fallback_style,
+                "ignored_phrases": ignored_phrases,
+                "score_breakdown": breakdown,
+                "template_strategy": template_strategy,
+                "content_profile": profile_summary,
+                "canva_hints": canva_hints,
+                "template_selection": local_sel,
+            }
         local_sel["strategy"] = template_strategy
         if canva_hints:
             local_sel["canva_hints"] = canva_hints
@@ -1087,17 +1154,40 @@ def _template_routing_slide(
         }
 
     # Disambiguate
+    backlog_list: list[dict[str, str]] = []
     if local_sel is not None and local_sel["status"] == "DISAMBIGUATE":
-        candidates = [
-            {
-                "style_id": c.get("mapped_style_id") or c.get("id"),
+        seen_styles: set[str] = set()
+        candidates = []
+        for c in (local_sel.get("candidates") or []):
+            sid = str(c.get("mapped_style_id") or c.get("id") or "")
+            if not sid:
+                continue
+            if sid in BACKLOG_STYLES:
+                if not any(b["style_id"] == sid for b in backlog_list):
+                    backlog_list.append({"style_id": sid, "note": BACKLOG_STYLES[sid]})
+                continue
+            if sid in seen_styles:
+                continue
+            seen_styles.add(sid)
+            candidates.append({
+                "style_id": sid,
                 "archetype_id": c.get("archetype_id") or c.get("id"),
                 "source": "local_archetype",
                 "score": c.get("score"),
                 "description": c.get("name"),
-            }
-            for c in (local_sel.get("candidates") or [])[:3]
-        ]
+            })
+            if len(candidates) >= 3:
+                break
+        if not candidates:
+            candidates = [
+                {
+                    "style_id": sid,
+                    "score": sc,
+                    "description": packs[sid]["description"],
+                    "matched_triggers": info["matched_triggers"],
+                }
+                for sc, sid, info in scored[:3]
+            ]
         question = "Nội dung chưa đủ rõ để tự chốt một template duy nhất — bạn chọn một trong các phong cách sau rồi gọi lại router:"
         conf = float(local_sel.get("match_score") or top_score)
     else:
@@ -1117,7 +1207,7 @@ def _template_routing_slide(
         if canva_hints:
             local_sel["canva_hints"] = canva_hints
         local_sel["content_profile_summary"] = profile_summary
-    return {
+    out_disamb: dict[str, Any] = {
         "status": "DISAMBIGUATE",
         "resolved_mode": mode,
         "resolved_output": output_type,
@@ -1135,6 +1225,9 @@ def _template_routing_slide(
         "canva_hints": canva_hints,
         "template_selection": local_sel,
     }
+    if backlog_list:
+        out_disamb["backlog_styles"] = backlog_list
+    return out_disamb
 
 
 def route_request(
@@ -1178,7 +1271,14 @@ def route_request(
     if layout_err is not None:
         return layout_err
     use_default = request.get("use_default") is True
-    require_style_confirmation = request.get("require_style_confirmation") is True
+    raw_confirm = request.get("require_style_confirmation")
+    require_style_confirmation = (
+        raw_confirm is True
+        or (
+            raw_confirm is not False
+            and bool(SETUP_CONFIRM_PHRASE_RE.search(_combine_request_text(request)))
+        )
+    )
 
     if "style_id" in request and request.get("style_id") is not None:
         raw_explicit = request.get("style_id")
@@ -1380,6 +1480,32 @@ def route_request(
             profile=profile,
             canva_hints=canva_hints,
             template_selection=template_sel,
+        )
+
+    # Detect explicit conflicting triggers across 2+ non-fallback styles before auto-routing.
+    conflicting_styles = [
+        (sc, sid)
+        for sc, sid, entry in scored
+        if sid != fallback_style and entry.get("matched_triggers") and sc >= 0.50
+    ]
+    if len(conflicting_styles) >= 2 and not use_default:
+        return _style_disambiguation_result(
+            request=request,
+            mode=mode,
+            output_type=output_type,
+            packs=packs,
+            scored=scored,
+            breakdown=breakdown,
+            top_score=top_score,
+            margin=margin,
+            fallback_style=fallback_style,
+            ignored_phrases=ignored_phrases,
+            question_context=(
+                "Phát hiện tín hiệu từ nhiều phong cách đối nghịch trong cùng yêu cầu ("
+                + ", ".join(sid for _, sid in conflicting_styles[:3])
+                + ") — bạn chọn 1 phong cách chính."
+            ),
+            template_strategy="local" if (output_type != "slide" or template_source == "local") else "canva_first",
         )
 
     if use_template_routing:

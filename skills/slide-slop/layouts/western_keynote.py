@@ -414,6 +414,29 @@ def _render_keynote_strict(prs, spec: dict[str, Any], style: dict[str, Any]) -> 
                 )
                 if warn:
                     warnings.append(warn)
+        elif layout == "image" and sl.get("images"):
+            if section:
+                pa.add_textbox(slide, x_in, 0.55, usable_w, 0.48, section.upper(), font, _safe_pt(30), accent, bold=True)
+            pa.add_textbox(slide, x_in, 0.72 if not section else 1.05, usable_w, 0.85, title, font, _safe_pt(40), fg, bold=True)
+            img_item = (sl.get("images") or [{}])[0]
+            img_path = str(img_item.get("path") or "").strip() if isinstance(img_item, dict) else str(img_item).strip()
+            img_cap = str(img_item.get("caption") or "").strip() if isinstance(img_item, dict) else ""
+            mat_top = 1.80 if not section else 2.00
+            mat_h = max(2.2, (h_in - (1.05 if img_cap else 0.55)) - mat_top)
+            _add_rect(slide, x_in, mat_top, usable_w, mat_h, "#FFFFFF", line_hex="#2A3140")
+            pad = 0.20
+            warn = _draw_math_png(
+                slide, img_path, x_in + pad, mat_top + pad,
+                usable_w - pad * 2, mat_h - pad * 2,
+                font_family=font, palette=fmt_palette, slide_index=idx,
+            )
+            if warn:
+                warnings.append(warn.replace("math_png_path", "image"))
+            if img_cap:
+                pa.add_textbox(
+                    slide, x_in, mat_top + mat_h + 0.14, usable_w, 0.52,
+                    img_cap, font, _safe_pt(30), muted, align="center",
+                )
         else:
             if section:
                 pa.add_textbox(slide, x_in, 0.70, usable_w, 0.55, section.upper(), font, _safe_pt(30), accent, bold=True)
@@ -1608,8 +1631,21 @@ def _render_corporate(prs, spec: dict[str, Any], style: dict[str, Any]) -> list[
     return warnings
 
 
+def _clear_existing_slides(prs) -> None:
+    """Drop sample slides from a loaded template_pptx while preserving its Slide Master and Theme."""
+    sld_id_lst = prs.slides._sldIdLst
+    for sld_id in list(sld_id_lst):
+        try:
+            prs.part.drop_rel(sld_id.rId)
+        except Exception:
+            pass
+        sld_id_lst.remove(sld_id)
+
+
 def render(prs, spec: dict[str, Any], style: dict[str, Any]) -> list[str]:
     """Entry point called by pptx_adapter.build_pptx()."""
+    if (spec.get("brand") or {}).get("template_pptx") and len(prs.slides) > 0:
+        _clear_existing_slides(prs)
     if _is_corporate_mode(spec):
         return _render_corporate(prs, spec, style)
     return _render_keynote_strict(prs, spec, style)

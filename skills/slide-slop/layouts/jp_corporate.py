@@ -2993,6 +2993,8 @@ def render(prs, spec: dict[str, Any], style: dict[str, Any]) -> list[str]:
 
         notes = (sl.get("speaker_notes") or "").strip()
         if notes:
-            slide.notes_slide.notes_text_frame.text = notes
+            tf_notes = slide.notes_slide.notes_text_frame
+            if tf_notes is not None:
+                tf_notes.text = notes
 
     return warnings

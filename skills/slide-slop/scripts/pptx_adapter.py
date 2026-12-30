@@ -789,7 +789,8 @@ def _render_item_in_rect(slide, key: str, rect: tuple[float, float, float, float
 def set_notes(slide, notes_text: str) -> None:
     if notes_text:
         tf = slide.notes_slide.notes_text_frame
-        tf.text = notes_text
+        if tf is not None:
+            tf.text = notes_text
 
 
 # ---------------------------------------------------------------------------

@@ -18,6 +18,7 @@ MAX_PDF_BYTES = 80 * 1024 * 1024
 MAX_RENDER_BYTES = 64 * 1024 * 1024
 CSS_HEX = re.compile(r'#[0-9a-fA-F]{6}\Z')
 RAW_MATH = re.compile(r'\\(?:frac|sqrt|begin|sum|int)\b|\\\(|\\\[')
+CONTROL_CHARS_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
 SIMPLE_LAYOUTS = {'bullets', 'statement', 'cover', 'cta', 'table', 'diagram_table'}
 STRUCTURED_FIELDS = {'index', 'layout', 'title', 'title_kind', 'section', 'subtitle', 'bullets', 'table',
                      'callout', 'source_citation', 'speaker_notes', 'is_appendix', 'max_chars', 'surface'}
@@ -79,14 +80,38 @@ def load_style(route: dict[str, Any]) -> dict[str, Any]:
     return style
 
 
+def sanitize_pdf_text(text: str) -> str:
+    return CONTROL_CHARS_RE.sub('', text)
+
+
+def is_garbled_pdf_text(text: str) -> bool:
+    """Detect broken PDF ToUnicode CMap text (excessive control/symbol bytes, very few letters)."""
+    if not text:
+        return False
+    ctrl_count = len(CONTROL_CHARS_RE.findall(text))
+    if ctrl_count >= 5:
+        return True
+    sample = ' '.join(sanitize_pdf_text(text).split())[:600]
+    if len(sample) < 40:
+        return False
+    alpha = sum(ch.isalpha() for ch in sample)
+    punct = sum(ch in '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~' for ch in sample)
+    return punct > max(20, alpha * 0.6)
+
+
 def extract(page: Any, pdf: Any) -> tuple[list[str], str, list[str]]:
     data = page.get_text('dict', flags=pdf.TEXTFLAGS_DICT & ~pdf.TEXT_PRESERVE_IMAGES, sort=True)
     blocks: list[tuple[Any, str, float]] = []
     reasons: list[str] = []
+    raw_joined: list[str] = []
     for block in data['blocks']:
         lines = block.get('lines') or []
         spans = [span for line in lines for span in line['spans'] if span['text'].strip()]
-        text = '\n'.join(''.join(span['text'] for span in line['spans']).strip() for line in lines).strip()
+        raw_text = '\n'.join(''.join(span['text'] for span in line['spans']).strip() for line in lines).strip()
+        if not raw_text:
+            continue
+        raw_joined.append(raw_text)
+        text = sanitize_pdf_text(raw_text).strip()
         if not text:
             continue
         if any(line.get('dir', (1, 0))[0] < .98 for line in lines):
@@ -122,6 +147,8 @@ def extract(page: Any, pdf: Any) -> tuple[list[str], str, list[str]]:
         reasons.append('NO_TEXT_LAYER')
     if any('\ufffd' in text or RAW_MATH.search(text) for _, text, _ in blocks):
         reasons.append('TEXT_OR_FORMULA_NEEDS_REVIEW')
+    if is_garbled_pdf_text('\n'.join(raw_joined)):
+        reasons.append('BROKEN_TEXT_ENCODING')
     title = ''
     if blocks:
         first = blocks[0]
@@ -309,7 +336,13 @@ def convert(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
                 data = base64.b64encode(image).decode('ascii')
                 fragment = (f'<figure class="facsimile"><img class="source-image" alt="Bản hình trang {i} của PDF" src="data:image/png;base64,{data}">'
                             '<figcaption class="source-caption">Giữ nguyên hình trang PDF; không dựng lại các chi tiết chưa xác nhận.</figcaption></figure>')
-                if blocks:
+                if 'BROKEN_TEXT_ENCODING' in reasons:
+                    warnings.append('BROKEN_TEXT_ENCODING')
+                    fragment += (
+                        '<details><summary>Văn bản trích từ PDF</summary>'
+                        '<p>Font trong PDF bị lỗi bảng mã (ToUnicode CMap); đã bỏ phần ký tự rác và giữ nguyên ảnh gốc của trang.</p></details>'
+                    )
+                elif blocks:
                     fragment += f'<details><summary>Văn bản trích từ PDF (có thể sai thứ tự đọc)</summary><p>{esc(chr(10).join(blocks))}</p></details>'
                 if 'NO_TEXT_LAYER' in reasons:
                     warnings.append('SCAN_OR_NO_EXTRACTABLE_TEXT')

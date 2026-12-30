@@ -1083,13 +1083,27 @@ def _extract_text_features(raw_text: str, structured: dict[str, Any] | None, f: 
         label_values.setdefault(_norm_text(p["label"]), []).append(p)
     f.pairs = deduped
     # Internal conflict check: same normalized label with different numeric values
+    non_metric_labels = {
+        "nguồn", "nguon", "source", "sources", "ref", "reference", "tham khảo",
+        "mục", "phần", "bước", "slide", "trang", "page", "hình", "bảng", "table",
+        "chương", "chapter", "phiên bản", "version", "năm", "year",
+    }
     for lbl_key, items in label_values.items():
+        if lbl_key in non_metric_labels:
+            continue
         vals = {round(float(x["value"]), 6) for x in items}
-        if len(vals) > 1:
-            f.internal_conflicts.append({
-                "label": items[0]["label"],
-                "values": [{"raw": x["raw_value"], "value": x["value"], "unit": x.get("unit", ""), "provenance": x.get("provenance", "")} for x in items],
-            })
+        if len(vals) <= 1:
+            continue
+        # Skip mixed 4-digit year vs small unitless index/count (e.g. citation year 2023 vs slide 3)
+        units = {str(x.get("unit") or "").strip() for x in items}
+        if not any(units) and len(vals) == 2:
+            lo, hi = sorted(vals)
+            if lo.is_integer() and hi.is_integer() and 1 <= lo <= 50 and 1900 <= hi <= 2100:
+                continue
+        f.internal_conflicts.append({
+            "label": items[0]["label"],
+            "values": [{"raw": x["raw_value"], "value": x["value"], "unit": x.get("unit", ""), "provenance": x.get("provenance", "")} for x in items],
+        })
 
     if structured:
         _parse_structured_json(structured, f)

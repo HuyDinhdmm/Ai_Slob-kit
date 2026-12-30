@@ -619,6 +619,20 @@ def _is_pure_scientific_constant(span: str) -> bool:
     return bool(re.search(r"\d", s) and any(ch in "⁻₋" for ch in s))
 
 
+def _is_prose_assignment(span: str) -> bool:
+    """True for markdown-corrupted spans or simple ASCII parameter tags (e.g. 'N = 1', 'alpha = 1', 'MLE = 1.0')."""
+    s = span.strip()
+    if "**" in s or ")**" in s or ":**" in s:
+        return True
+    # Real Unicode math glyphs / TeX operators are always formulas, never plain prose tags
+    if any(ch in "∑Σ∫∂√≈≤≥≠±×÷−→∞Ĉĉ" for ch in s) or any(ch in GREEK_CHARS for ch in s) or "\\" in s:
+        return False
+    # Plain "label = number" (e.g. "N = 1", "MLE = 1.0", "alpha = 1", "lambda = 50", "|V| = 84", "theta* = 0.7")
+    if re.fullmatch(r"\|?[A-Za-z][A-Za-z0-9_*]*\|?\s*=\s*[-+]?\d+(?:[.,]\d+)?%?", s):
+        return True
+    return False
+
+
 def extract_inline_formulas(
     text: str,
     *,
@@ -653,6 +667,8 @@ def extract_inline_formulas(
             if item["latex"]:
                 spans.append(item)
     for sp in unicode_spans:
+        if _is_prose_assignment(sp["original"]):
+            continue
         if native_inline_math and _is_pure_scientific_constant(sp["original"]):
             continue
         try:

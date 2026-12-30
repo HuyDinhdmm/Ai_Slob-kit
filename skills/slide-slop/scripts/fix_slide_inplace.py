@@ -317,49 +317,64 @@ def _fix_math_02(slide, finding: dict[str, Any], slide_idx: int, math_dir: Path,
     font_pt = float(run_style.get("font_pt") or 28.0)
 
     safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", sname or "math").strip("_") or "math"
-    out_png = math_dir / f"slide{slide_idx}_{safe_name}.png"
-    _render_latex_to_png(raw_expr, out_png, font_size_pt=font_pt, color_hex=color_hex)
-
-    # Compute aspect-preserving placement inside original shape box
-    from PIL import Image
-
-    with Image.open(out_png) as img:
-        img_w_px, img_h_px = img.size
-    aspect = img_w_px / max(1, img_h_px)
-
     box_left = shape.left
     box_top = shape.top
     box_w = max(shape.width, int(Inches(1.5)))
     box_h = max(shape.height, int(Inches(0.6)))
 
-    # Fit image cleanly within box_w x box_h (pass ONLY width or height to preserve aspect ratio)
-    natural_h_emu = int((img_h_px / 300.0) * EMU_PER_INCH)
-    target_h = min(box_h, max(int(Inches(0.55)), natural_h_emu))
-    target_w = int(target_h * aspect)
-    if target_w > box_w:
-        pic = slide.shapes.add_picture(str(out_png), box_left, box_top, width=box_w)
-    else:
-        pic = slide.shapes.add_picture(str(out_png), box_left, box_top, height=target_h)
-    pic.name = f"{sname or 'math'}-rendered"
+    from PIL import Image
 
-    full_text = shape.text_frame.text.strip()
-    if full_text == raw_expr or _clean_latex_delimiters(full_text) == _clean_latex_delimiters(raw_expr):
-        # Pure formula textbox: remove original raw-LaTeX textbox node cleanly
-        sp_el = shape._element
-        parent = sp_el.getparent()
-        if parent is not None:
-            parent.remove(sp_el)
-    else:
+    exprs: list[str] = [raw_expr]
+    rendered_paths: list[str] = []
+    removed_shape = False
+    for idx in range(6):
+        expr = exprs[-1]
+        suffix = "" if idx == 0 else f"_{idx + 1}"
+        out_png = math_dir / f"slide{slide_idx}_{safe_name}{suffix}.png"
+        _render_latex_to_png(expr, out_png, font_size_pt=font_pt, color_hex=color_hex)
+        rendered_paths.append(str(out_png.relative_to(ROOT).as_posix()) if out_png.is_relative_to(ROOT) else str(out_png))
+
+        with Image.open(out_png) as img:
+            img_w_px, img_h_px = img.size
+        aspect = img_w_px / max(1, img_h_px)
+
+        # Fit image cleanly within box_w x box_h (pass ONLY width or height to preserve aspect ratio)
+        natural_h_emu = int((img_h_px / 300.0) * EMU_PER_INCH)
+        target_h = min(box_h, max(int(Inches(0.45)), natural_h_emu))
+        target_w = int(target_h * aspect)
+        if target_w > box_w:
+            pic = slide.shapes.add_picture(str(out_png), box_left, box_top, width=box_w)
+        else:
+            pic = slide.shapes.add_picture(str(out_png), box_left, box_top, height=target_h)
+        pic.name = f"{sname or 'math'}-rendered{suffix}"
+
+        full_text = shape.text_frame.text.strip()
+        if full_text == expr or _clean_latex_delimiters(full_text) == _clean_latex_delimiters(expr):
+            # Pure formula textbox: remove original raw-LaTeX textbox node cleanly
+            sp_el = shape._element
+            parent = sp_el.getparent()
+            if parent is not None:
+                parent.remove(sp_el)
+            removed_shape = True
+            break
+
         # Mixed prose + inline formula: strip raw formula from text and place rendered image below
-        _replace_text_preserve_style(shape, raw_expr, "")
-        pic.top = min(int(box_top + box_h * 0.65), int(Inches(6.2) - pic.height))
+        _replace_text_preserve_style(shape, expr, "")
+        offset = idx * int(pic.height + Inches(0.06))
+        pic.top = min(int(box_top + box_h * 0.65) + offset, int(Inches(6.2) - pic.height))
+        if idx >= 5:
+            break
+        nxt = checker._find_raw_latex(shape.text_frame.text)
+        if not nxt or nxt in exprs:
+            break
+        exprs.append(nxt)
 
     return {
         "rule_id": "SLIDE-MATH-02",
         "location": finding["location"],
-        "action": f"Rendered raw LaTeX to transparent 300 DPI PNG ({out_png.name}) and replaced raw text.",
-        "before": raw_expr,
-        "after": str(out_png.relative_to(ROOT).as_posix()) if out_png.is_relative_to(ROOT) else str(out_png),
+        "action": f"Rendered {len(rendered_paths)} raw LaTeX expression(s) to transparent 300 DPI PNG and replaced raw text.",
+        "before": "; ".join(exprs),
+        "after": "; ".join(rendered_paths),
     }
 
 
@@ -477,6 +492,10 @@ def _condense_to_budget(text: str, max_words: int, is_jp: bool = False) -> list[
     sentences: list[str] = []
     split_re = re.compile(r"(?<=[.!?。])\s+")
     for ln in raw_lines:
+        # Never split numbered section headings like "1. Bài toán..." into an orphan "1."
+        if re.match(r"^\d+[.)]\s+\S", ln):
+            sentences.append(ln)
+            continue
         for sent in split_re.split(ln):
             s = sent.strip()
             if s:

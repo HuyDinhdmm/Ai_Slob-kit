@@ -925,9 +925,11 @@ def map_slide_spec_math(
                         "kind": "explicit",
                     })
 
-        # Inline formulas in bullets / callout.
+        # Inline formulas in bullets / callout.  A native style keeps the explicit ``math_latex`` as its only
+        # equation, so a formula taken out of the prose there would be lost: leave the sentence as written.
+        detect_here = detect_inline and not (native_inline_math and explicit_latex and "\n" not in explicit_latex)
         inline_fields: list[tuple[str, int | None]] = []
-        if detect_inline and isinstance(sl.get("bullets"), list):
+        if detect_here and isinstance(sl.get("bullets"), list):
             new_bullets: list[str] = []
             for b_idx, raw_b in enumerate(sl.get("bullets") or []):
                 if not isinstance(raw_b, str) or not raw_b.strip():
@@ -954,7 +956,7 @@ def map_slide_spec_math(
                     new_bullets.append(raw_b)
             if inline_fields:
                 sl["bullets"] = new_bullets
-        elif detect_inline and isinstance(sl.get("bullets"), str) and sl.get("bullets").strip():
+        elif detect_here and isinstance(sl.get("bullets"), str) and sl.get("bullets").strip():
             cleaned, spans = extract_inline_formulas(sl["bullets"], native_inline_math=native_inline_math)
             if spans:
                 detected_count += len(spans)
@@ -967,7 +969,7 @@ def map_slide_spec_math(
                     })
                 sl["bullets"] = cleaned
 
-        if detect_inline and isinstance(sl.get("callout"), str) and sl["callout"].strip():
+        if detect_here and isinstance(sl.get("callout"), str) and sl["callout"].strip():
             cleaned, spans = extract_inline_formulas(sl["callout"], native_inline_math=native_inline_math)
             if spans:
                 detected_count += len(spans)

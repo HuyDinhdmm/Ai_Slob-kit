@@ -6,102 +6,99 @@ style_id: academic-defense
 owner: M2
 display_name: "Academic / Thesis Defense (Beamer)"
 profiles_dir: "references/academic_defense/profiles"
-# Mỗi kiểu slide có giao diện riêng: bìa, gáy phần, màu (`palette` ở đây đè lên bảng màu chung bên dưới; thesis_defense dùng nguyên bảng chung).
-# evidence / formula / text / compare / number: thứ tự ưu tiên khi slide không ghi `composition`
-# (slide có bằng chứng / có công thức / chỉ có ý có nhãn / so hai khối / một con số lớn). Bộ dựng tự tránh lặp lại bố cục vừa dùng.
-# Nghĩa của từng bố cục: design, mục 4.4.
+# Mỗi kiểu slide có khung trang và màu riêng (`palette` ở đây đè lên bảng màu chung bên dưới; thesis_defense dùng nguyên bảng chung).
+# evidence / formula / steps / compare / number / text: các bố cục được thử khi slide không ghi `composition`, cái đứng trước được ưu tiên.
+# Bộ dựng thử từng cái rồi chọn cái cho chữ đủ to, hình lớn và trang đầy; tự tránh lặp lại bố cục vừa dùng. Nghĩa của từng bố cục: design, mục 4.4.
 deck_types:                         # tên file trong profiles_dir; thiếu deck_type -> cảnh báo và dùng thesis_defense
-  thesis_defense:                   # bảo vệ công trình của mình trước hội đồng chấm: chặt chẽ, có gáy phần để hội đồng luôn biết đang ở đâu
+  thesis_defense:                   # bảo vệ công trình của mình: tiêu đề có vạch vàng ở mép trái, ví dụ có nửa trang màu đậm
     require_appendix: true
-    cover: split                    # khối đậm chứa tên đề tài, cột màu bên phải: sinh viên, người hướng dẫn, ngày
-    rail: true                      # gáy phần ở mép trái: đang ở phần nào, bấm vào số để nhảy tới phần đó
-    evidence: [margin, bento, full, spotlight, cards]
-    formula: [anatomy, blackboard, margin, full, cards]
-    text: [cards, ledger, bento, pillars, stairs]
-    compare: [versus, cards]
-    number: [spotlight, bento, cards]
-  research_talk:                    # báo cáo nghiên cứu của mình ở hội nghị, seminar: mảng màu lớn, chữ và hình lớn
+    evidence: [margin, spotlight, full, mirror]
+    formula: [anatomy, full, margin]
+    steps: [stairs]
+    compare: [versus]
+    number: [metrics]
+    text: [ledger, numbered, pillars]
+  research_talk:                    # báo cáo nghiên cứu ở hội nghị, seminar: tiêu đề rất lớn, cả trang đổi màu nền theo phần
     require_appendix: false
-    cover: stage                    # nền đậm, tên rất lớn, các phần của bài ở mép phải (hoặc ảnh của tác giả)
-    rail: false
-    evidence: [bento, full, margin, spotlight, cards]
-    formula: [blackboard, anatomy, full, margin, cards]
-    text: [pillars, ledger, bento, statement, cards]
-    compare: [versus, cards]
-    number: [spotlight, bento, cards]
+    evidence: [margin, full, mirror]
+    formula: [anatomy, full, margin]
+    steps: [stairs]
+    compare: [versus]
+    number: [metrics]
+    text: [ledger, pillars, numbered]
     palette:
-      accent: "#17503F"             # xanh rừng
-      highlight: "#CFE36A"          # xanh chanh: chỗ cần nhìn trước
-      accent_tint: "#DCE9E2"        # bản nhạt; không ghi thì bộ dựng tự tính từ accent
-      surface: "#F0F5F2"
-      border: "#C9D6CF"
-      muted: "#56655E"
-      chart_context: "#82938A"
-      chart_3: "#3F7CAC"
-      explain: "#255C8A"            # xanh dương, để không lẫn với accent
-  paper_review:                     # đọc và trình bày bài báo của người khác: như bài báo được tô bút đánh dấu và chú giải
+      accent: "#47754A"
+      accent_ink: "#356238"
+      accent_soft: "#82AD7D"
+      accent_mid: "#AFCFA7"
+      accent_tint: "#DBEAD6"
+      highlight: "#E8A06C"
+      highlight_ink: "#8A4313"
+      highlight_tint: "#FBE0CB"
+      key: "#FFD9B8"
+      text: "#16261A"
+      muted: "#465847"
+      background: "#FCFCF7"
+  paper_review:                     # trình bày bài báo của người khác: lề của người đọc bên trái, bài báo bên phải
     require_appendix: false
-    cover: paper                    # nhãn "Trình bày bài báo" tô màu nhấn, tên bài báo trên nền trắng, người trình bày trên dải đậm
-    rail: false
-    evidence: [margin, bento, spotlight, full, cards]
-    formula: [anatomy, margin, blackboard, full, cards]
-    text: [ledger, bento, cards, pillars]
-    compare: [versus, cards]
-    number: [spotlight, bento, cards]
+    evidence: [full]
+    formula: [anatomy, full]
+    steps: [stairs]
+    compare: [versus]
+    number: [metrics]
+    text: [ledger, numbered, pillars]
     palette:
-      accent: "#6D2436"             # đỏ rượu
-      highlight: "#F3CE5E"          # vàng bút đánh dấu
-      accent_tint: "#F1E3E0"
-      surface: "#F8F4F1"
-      border: "#DDD0CF"
-      muted: "#6B5D60"
-      chart_context: "#988A8D"
-      chart_2: "#2F6F8F"
-      chart_3: "#B7791F"
-      explain: "#2B5C78"            # xanh thép
-      limit: "#7A5200"              # vàng đất, để không lẫn với accent
+      accent: "#A0563A"
+      accent_ink: "#874327"
+      accent_soft: "#D69C80"
+      accent_mid: "#EDC2AC"
+      accent_tint: "#F7E1D5"
+      highlight: "#77B5AD"
+      highlight_ink: "#1C635D"
+      highlight_tint: "#D3EAE6"
+      key: "#FFE0CF"
+      text: "#2A1B14"
+      muted: "#5F4A3F"
+      background: "#FFFFFF"
 title_kind: topic_title            # mặc định; slide kết quả đặt riêng title_kind: action_title
 font_family: "Arial"
 min_font_pt: 20                     # mức thấp nhất của chữ nội dung; từng phần khác: xem font_pt
-font_pt:                            # [cỡ chuẩn, cỡ thấp nhất]: luôn dùng cỡ chuẩn, chỉ giảm dần khi không đủ chỗ (design mục 2)
+font_pt:                            # [cỡ lớn nhất, cỡ thấp nhất]: bộ dựng chọn cỡ lớn nhất còn vừa trang (design mục 2)
   title: [32, 28]
-  section: [22, 20]                 # dòng tên phần phía trên tiêu đề
-  body: [24, 20]                    # gạch đầu dòng, thẻ, cột so sánh, câu kết luận
-  table: [20, 18]
-  appendix_table: [18, 16]
-  chart: [18, 16]                   # nhãn, chú giải, tên trục của biểu đồ dựng trong PowerPoint
-  diagram: [24, 18]                 # tên bước; chi tiết của bước nhỏ hơn 2pt
-  references: [20, 16]
-  cover_title: [44, 32]
-  cover_detail: [22, 18]
-  rail: [16, 16]                    # số trên gáy phần
-max_words_per_slide: 90             # cách đếm: xem design mục 2
-min_words_per_slide: 30             # ít hơn thì slide phần chính bị nhắc là sơ sài (tính cả ô bảng, trừ tiêu đề)
+  section: [24, 16]                 # dòng tên phần phía trên tiêu đề
+  body: [26, 20]                    # ghi chú, hàng, bước, cột so sánh
+  table: [28, 18]
+  appendix_table: [22, 16]
+  chart: [20, 16]                   # nhãn, chú giải, tên trục của biểu đồ dựng trong PowerPoint
+  formula: [84, 26]
+max_words_per_slide: 110            # cách đếm: xem design mục 2
 require_breadcrumb: true
 require_citation: true              # nguồn ghi ở source_citation, bộ dựng đưa vào ghi chú người nói, không hiện trên slide
 require_math_rendered: true
 require_appendix: true              # khi không có deck_type
 require_speaker_notes: false        # không bắt buộc mọi slide; slide có số liệu cần khối [Nguồn số liệu]
-palette:
-  background: "#FFFFFF"
-  text: "#14181F"
-  accent: "#1B4965"                 # xanh hải quân: khối đậm, nhãn, tiêu đề bảng
-  highlight: "#F4A64E"              # cam: MỘT chỗ cần nhìn trước (số chính, dòng kết quả, điểm trên hình); không dùng làm chữ trên nền sáng
-  muted: "#5A6577"
-  surface: "#F1F5F9"
-  border: "#CBD5E1"
-  chart_context: "#8593A8"          # mô hình dùng để so sánh
-  chart_2: "#C8553D"                # nhóm ngang hàng thứ hai
-  chart_3: "#2A9D8F"                # nhóm ngang hàng thứ ba
-  explain: "#1F6B62"                # nhãn của thẻ giải thích, hàm ý, ví dụ
-  limit: "#9C3D26"                  # nhãn của thẻ phạm vi, điều kiện, hạn chế
-layout_preference: "two_column_math_intuition"  # chỉ cho slide công thức; slide khác chọn theo design mục 4
+palette:                            # gam trung tính sáng, tương phản mạnh. Khi có template của trường, bộ dựng tạo bảng này từ màu của trường
+  background: "#FDFCF9"
+  text: "#13212C"
+  muted: "#435462"
+  accent: "#2F6488"                 # mảng đậm: nửa trang, dải câu chính, đầu bảng, vòng số
+  accent_ink: "#23557A"             # nhãn trên nền sáng
+  accent_soft: "#6E9CBC"            # hình trong bản vẽ, cột biểu đồ không cần nhấn
+  accent_mid: "#AECBDF"             # đầu bước, đường kẻ, hàng tổng
+  accent_tint: "#DCE8F1"            # nền cả trang
+  highlight: "#E2B457"              # MỘT chỗ cần nhìn trước: ô bảng, cột chính, vạch tiêu đề
+  highlight_ink: "#78500E"          # chữ cùng gam với highlight, đọc được trên nền sáng
+  highlight_tint: "#F9E8C3"         # nền cả trang, thay phiên với accent_tint
+  key: "#FFE2A0"                    # nhãn trên mảng đậm
+  third: "#7A2F86"                  # ký hiệu thứ ba trong công thức
+  on_highlight: "#13212C"
+layout_preference: "two_column_math_intuition"  # chỉ bản xem trước HTML đọc dòng này
 forbidden: ["gradient", "glow", "emoji", "raw_latex"]
 layout_defaults:
   logo_position: "top_right"
   logo_height_in: 0.44
-  margins: { x_in: 0.65, top_in: 0.35, footer_in: 0.42 }
-  title_pt: 32                      # bằng cỡ chuẩn trong font_pt; bản xem trước HTML đọc hai dòng này
+  margins: { x_in: 0.65, top_in: 0.35, footer_in: 0.31 }
+  title_pt: 32                      # bằng cỡ lớn nhất trong font_pt; bản xem trước HTML đọc hai dòng này
   body_pt: 24
   show_header_section: true
   show_footer: false                # style này không có chân slide: không số trang, không dòng nguồn

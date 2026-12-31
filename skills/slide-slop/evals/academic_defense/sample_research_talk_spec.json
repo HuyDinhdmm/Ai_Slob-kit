@@ -28,8 +28,7 @@
       ],
       "source_citation": "Paper, Section 1",
       "speaker_notes": "[Nói] Two difficulties: many classes, and few images for most of them.\n[Thời gian] 1:00\n[Nguồn số liệu]\n3,832 | classes in the full dataset | cited | Paper, Section 1",
-      "index": 2,
-      "composition": "spotlight"
+      "index": 2
     },
     {
       "section": "Introduction",
@@ -42,8 +41,7 @@
       ],
       "speaker_notes": "[Nói] Accuracy alone hides the price of the larger model.\n[Thời gian] 1:00\n[Nguồn số liệu]\n140 | minimum images per class | cited | Paper, Section 2",
       "index": 3,
-      "composition": "pillars",
-      "emphasis": 1
+      "composition": "ledger"
     },
     {
       "section": "Method",
@@ -79,8 +77,7 @@
       "source_citation": "Paper, Sections 2 and 3",
       "evidence_state": "OBSERVED",
       "speaker_notes": "[Nói] Only the highlighted step changes between the two models.\n[Thời gian] 1:15",
-      "index": 4,
-      "composition": "full"
+      "index": 4
     },
     {
       "section": "Method",
@@ -94,7 +91,7 @@
       "source_citation": "Paper, Sections 3 and 4",
       "speaker_notes": "[Nói] The weight is applied inside the cross-entropy loss.\n[Thời gian] 1:00",
       "index": 5,
-      "composition": "blackboard",
+      "composition": "anatomy",
       "symbols": [
         {
           "symbol": "w_c",
@@ -213,8 +210,7 @@
       ],
       "source_citation": "Paper, Table 4",
       "speaker_notes": "[Nói] This is the price of the extra accuracy.\n[Thời gian] 1:15\n[Nguồn số liệu]\n3 times | ratio | computed: 11,229,732 / 3,326,532 = 3.38 | from Table 4",
-      "index": 7,
-      "composition": "bento"
+      "index": 7
     },
     {
       "section": "Conclusion",

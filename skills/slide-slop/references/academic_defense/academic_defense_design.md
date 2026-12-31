@@ -1,6 +1,6 @@
 # Tiêu chuẩn thiết kế: `academic-defense`
 
-> **Phụ trách:** M2 · **Cập nhật:** 30/12/2026 · Đọc cùng `academic_defense_spec.md` và `styles/academic-defense.yaml`
+> **Phụ trách:** M2 · **Cập nhật:** 31/12/2026 · Đọc cùng `academic_defense_spec.md` và `styles/academic-defense.yaml`
 
 File này nói slide **phải trông và lập luận thế nào**, dùng chung cho cả ba kiểu slide. Phần riêng của từng kiểu (diện mạo, thứ tự slide, bố cục nào cho slide nào) nằm ở `profiles/<deck_type>.md`. Bộ dựng tự lo được phần nào thì xem spec, mục 9.
 
@@ -70,26 +70,29 @@ Chép nguyên đoạn văn từ báo cáo. Dành nhiều slide cho kiến thức
 
 ### 2.1. Cỡ chữ của từng phần
 
-**Luôn dùng cỡ chuẩn.** Cỡ thấp nhất chỉ là giới hạn khi nội dung không thể rút gọn hoặc tách slide. Bộ dựng tự làm theo thứ tự này; số nằm ở `font_pt` trong YAML.
+**Bộ dựng tự chọn cỡ lớn nhất còn vừa trang.** Cỡ thấp nhất là giới hạn khi nội dung không thể rút gọn hoặc tách slide. Số nằm ở `font_pt` trong YAML.
 
-| Phần | Chuẩn (pt) | Thấp nhất (pt) | Kiểu |
+| Phần | Lớn nhất (pt) | Thấp nhất (pt) | Kiểu |
 |---|---|---|---|
-| Tiêu đề bìa | 44 (`research_talk`: 50) | 32 | Đậm |
-| Chữ khác trên bìa | 22 | 18 | Thường |
-| Tên phần, phía trên tiêu đề (`section`) | 22 | 20 | Đậm, `accent` |
-| Tiêu đề slide | 32 | 28 | Đậm, `text`; cả bộ dùng chung một cỡ |
-| Nội dung: gạch đầu dòng, khối, cột, hỏi đáp, câu kết luận (`callout`) | 24 | 20 | Thường; nhãn của ý đậm và lớn hơn 4pt, màu theo vai trò (mục 3.2) |
-| Bảng trong phần chính | 20 | 18 | Đầu bảng đậm |
-| Bảng trong phụ lục | 18 | 16 | Đầu bảng đậm |
-| Nhãn, trục, chú giải của biểu đồ | 18 | 16 | Thường |
-| Sơ đồ, mốc thời gian | 24 | 18; chi tiết của bước: 16 | Tên bước đậm |
-| Công thức chính | 36 (`blackboard`: lớn hơn khi đủ chỗ) | 24 | Cambria Math |
-| Số nổi bật | 54; ở `spotlight`, `bento`: tới 80–96 | 32 | Đậm, trên khối đậm |
-| Tài liệu tham khảo | 20 | 16 | Thường |
+| Tiêu đề slide, `thesis_defense` | 32 | 28 | Đậm |
+| Tiêu đề slide, `research_talk` | 41 (một dòng) | 28 | Đậm |
+| Tiêu đề slide, `paper_review` | 27, trong lề của người đọc | 21 | Đậm, tối đa 4 dòng |
+| Tên phần, phía trên tiêu đề (`section`) | 24 | 16 | Đậm, một dòng, nhỏ hơn tiêu đề ít nhất 2pt. Tên dài thì tự nhỏ lại, nên đặt tên phần ngắn |
+| Nội dung: ghi chú, hàng, bước, cột so sánh | 26 | 20 | Thường; nhãn đậm |
+| Nội dung của slide chỉ có chữ và ít chữ | 30 | 28 | Tự phóng to để trang không trống |
+| Ghi chú trong lề của người đọc (`paper_review`) | 22 | 18 | Thường; nhãn đậm |
+| Dải câu chính (`callout`) | 22 | 18 | Đậm, trên mảng màu |
+| Bảng trong phần chính | 28 | 18 | Đầu bảng và tên hàng đậm |
+| Bảng trong phụ lục | 22 | 16 | Như trên |
+| Nhãn, trục, chú giải của biểu đồ và hình minh họa | 20 | 16 | Thường; giá trị đậm |
+| Công thức chính | 84 | 26 | Cambria Math |
+| Số chính (`metrics`) | 110 | 60 | Đậm |
+| Câu kết luận cả trang (`statement`) | 54 | 32 | Đậm |
+| Tài liệu tham khảo | 24 | 16 | Thường |
 
-- Bảng ít hàng tự lên 22. Khối và cột ít chữ tự lên tới 28.
-- Bộ dựng chỉ viết chữ dưới 16pt khi nội dung quá dài, và luôn kèm cảnh báo `shrunk to`. Gặp cảnh báo này thì rút gọn hoặc tách slide. Cỡ nội dung 24 bằng mức tối thiểu mà hội nghị [JSM](https://ww2.amstat.org/meetings/jsm/2025/presentationtips.cfm) yêu cầu; các con số còn lại là lựa chọn của style này.
-- **Chữ nằm trong hình chép từ báo cáo** không tự lớn lên. Khi xem ảnh slide, nếu chữ trong hình nhỏ hơn khoảng 12pt thì: có số liệu → dựng lại bằng `chart`; hình nhiều khung → cắt lấy khung cần nói; còn lại → cho hình chiếm toàn chiều rộng và nói tên trục trong `bullets`.
+- **Có template của trường thì chữ nội dung vẫn dùng 26 → 20.** Chỉ tiêu đề nhỏ hơn một chút (`thesis_defense` 29 → 25, `research_talk` 36 → 26, `paper_review` 25 → 19) để nằm gọn trong dải màu.
+- Gặp cảnh báo `shrunk to` thì **rút gọn hoặc tách slide**, không giao bản đã bị thu nhỏ. Cỡ 24 là mức tối thiểu hội nghị [JSM](https://ww2.amstat.org/meetings/jsm/2025/presentationtips.cfm) yêu cầu cho nội dung; các con số còn lại là lựa chọn của style này.
+- **Chữ nằm trong hình chép từ báo cáo** chỉ lớn lên khi hình lớn lên. Chữ trong hình còn nhỏ hơn khoảng 12pt thì: có số liệu → dựng lại bằng `chart`; hình nhiều khung → cắt lấy khung cần nói; còn lại → `composition: full` và nói tên trục trong `bullets`.
 
 ### 2.2. Những dòng không đưa lên slide
 
@@ -100,7 +103,8 @@ Slide của style này **không có chân slide**. Không có lựa chọn nào 
 | Dòng nguồn ở cuối slide | Ghi đủ ở `source_citation`; bộ dựng chuyển vào ghi chú người nói |
 | Số trang | Không có. Khi nói hoặc trả lời, gọi tên mục: "mục 3", "Phụ lục B" |
 | Dòng phụ dưới tiêu đề (`subtitle`) ở slide nội dung | Một ý có nhãn, tên trục hoặc đầu bảng. Chỉ bìa và trang ngăn phần có `subtitle` |
-| Chú thích dưới hình | `caption` là mô tả cho trình đọc màn hình, không hiện. Slide có hai hình thì `caption` thành tên ngắn phía trên từng hình |
+| Chú thích dưới hình | `caption` là mô tả cho trình đọc màn hình, không hiện. Slide có từ hai hình thì `caption` thành tên ngắn phía trên từng hình |
+| Cột mục lục chạy dọc mép slide | Tên phần phía trên tiêu đề là đủ. Cột này chiếm chỗ của nội dung và lặp lại ở mọi trang |
 
 Bỏ dòng nguồn **không có nghĩa là bỏ trích dẫn**: xem mục 7.
 
@@ -131,7 +135,7 @@ Slide nêu điều đo được, phạm vi của nó và ai nói. Không nêu c�
 **Bắt buộc**
 
 - Một font duy nhất: Arial. Chỉ dùng hai độ đậm: thường và đậm.
-- **Tiêu đề chủ đề** (`topic_title`): một dòng, tối đa 50 ký tự.
+- **Tiêu đề chủ đề** (`topic_title`): một dòng, tối đa 60 ký tự.
 - **Tiêu đề kết luận** (`action_title`, dùng cho slide kết quả): một câu đủ chủ ngữ và vị ngữ, tối đa 90 ký tự, được xuống hai dòng.
 - Cả bộ dùng chung một cỡ tiêu đề. Tiêu đề không có dấu chấm cuối.
 - Mỗi ý có nhãn: `**Nhãn:** nội dung`. Nhãn 1–4 từ. Nội dung là câu ngắn đủ nghĩa, 10–25 từ. Tối đa 5 ý, không có ý con cấp hai.
@@ -149,12 +153,13 @@ Người xem mở lại file sau buổi nói vẫn phải hiểu slide. Slide ch
 | Loại slide | Số từ nên có | Ít nhất phải có |
 |---|---|---|
 | Có hình, bảng, biểu đồ | 35–60 | Bằng chứng và 2–3 ý: đọc hình thế nào, số nói gì, trong điều kiện nào |
-| Công thức | 45–80 | Công thức, nghĩa của **mọi** ký hiệu, cách đọc, một ví dụ số |
-| Chỉ có chữ | 40–75 | 3–5 ý, mỗi ý có lý do hoặc ví dụ |
-| Một con số lớn | 35–60 | Con số, điều kiện đo, mốc so sánh, phạm vi |
-| Kết luận | 35–60 | Câu trả lời, con số chính, giới hạn |
+| Công thức | 25–60 | Công thức thật lớn và nghĩa của **mọi** ký hiệu; thêm cách đọc hoặc một ví dụ số |
+| Chỉ có chữ | 50–80 | 3–5 ý, mỗi ý có lý do hoặc ví dụ |
+| Một đến bốn con số lớn | 35–60 | Con số, điều kiện đo, mốc so sánh, phạm vi |
+| Kết luận | 45–75 | Câu trả lời, con số chính, giới hạn |
 
-- **Giới hạn: 30–90 từ mỗi slide chính.** Dưới 30 thì bộ dựng nhắc `only … words under the title`; trên 90 thì cảnh báo `the limit is 90`. Đếm mọi chữ trừ tên phần; ô bảng và chữ trong hình minh họa chỉ tính cho mức 30, không tính cho mức 90. Phụ lục và tài liệu tham khảo không đếm.
+- **Giới hạn trên là 110 từ mỗi slide chính** (`max_words_per_slide`). Quá thì bộ dựng cảnh báo `the limit is 110`. Đếm mọi chữ trừ tên phần; ô bảng và chữ trong hình minh họa không đếm. Phụ lục và tài liệu tham khảo không đếm.
+- **Trang đầy được đo bằng chiều cao, không bằng số từ.** Nội dung chiếm dưới 68% vùng dùng được thì bộ dựng nhắc `content fills only …`.
 - **Mỗi ý trả lời hai câu:** *điều gì* và *vì sao*, hoặc *điều gì* và *trong điều kiện nào*. Ý chỉ có một danh từ thì chưa đủ.
 
 | Thiếu | Đủ | Đã thêm gì |
@@ -177,248 +182,235 @@ Số trong hai bảng trên chỉ là ví dụ về cách viết.
 
 ## 3. Màu sắc
 
-**Nguyên tắc:** màu mang thông tin. Slide dùng **mảng màu lớn chạm nhau và chạy ra tới mép**, không dùng khung viền, không dùng đường kẻ mảnh. Trên mỗi slide, mắt phải tới đúng một chỗ trước tiên.
+**Nguyên tắc:** gam trung tính sáng nhưng **tương phản mạnh**. Màu làm bằng nền trang và mảng lớn, không làm bằng khung viền. Trên mỗi slide, mắt phải tới đúng một chỗ trước tiên.
 
-### 3.1. Ba lớp màu
+### 3.1. Bảng màu của ba kiểu slide
 
-| Lớp | Tên trong YAML | Dùng cho | Bao nhiêu |
-|---|---|---|---|
-| **Nền** | `background`, `surface`, `accent_tint` | Vùng trắng cho hình, bảng, công thức; khối nhạt cho lời giải thích | 60–75% slide |
-| **Màu chính** | `accent` và bản đậm hơn của nó | Khối đậm của slide, đầu bảng, tên phần, phương pháp đề xuất | 10–30%; slide nền đậm thì cả slide |
-| **Màu nhấn** | `highlight` | **Chỗ cần nhìn trước**: con số chính, hàng kết quả của bảng, ô bị thiếu, mũi tên, số đánh trên hình, ô đang đứng ở gáy phần | Dưới 10%, một hoặc hai chỗ |
+| Tên trong YAML | Dùng cho | `thesis_defense` | `research_talk` | `paper_review` |
+|---|---|---|---|---|
+| `background` | Trang nền trắng (`tone: plain`) | `#FDFCF9` | `#FCFCF7` | `#FFFFFF` |
+| `accent_tint` | Cả trang màu nhạt (`tone: tint`); lề của người đọc | `#DCE8F1` xanh nhạt | `#DBEAD6` lục nhạt | `#F7E1D5` hồng đất |
+| `highlight_tint` | Cả trang màu cát (`tone: sand`) | `#F9E8C3` | `#FBE0CB` | `#D3EAE6` |
+| `accent` | **Mảng đậm:** nửa trang, dải câu chính, đầu bảng, vòng số | `#2F6488` xanh lam | `#47754A` xanh lá | `#A0563A` đất nung |
+| `highlight` | **Một chỗ cần nhìn trước:** ô bảng, cột chính của biểu đồ, vạch tiêu đề | `#E2B457` vàng đất | `#E8A06C` cam đào | `#77B5AD` xanh ngọc |
+| `accent_soft`, `accent_mid` | Hình vẽ, cột biểu đồ không cần nhấn, đầu bước, đường kẻ hàng | `#6E9CBC`, `#AECBDF` | `#82AD7D`, `#AFCFA7` | `#D69C80`, `#EDC2AC` |
+| `accent_ink`, `highlight_ink` | Nhãn và ký hiệu trên nền sáng | `#23557A`, `#78500E` | `#356238`, `#8A4313` | `#874327`, `#1C635D` |
+| `key` | Nhãn trên mảng đậm | `#FFE2A0` | `#FFD9B8` | `#FFE0CF` |
 
-| Tên | `thesis_defense` | `research_talk` | `paper_review` |
-|---|---|---|---|
-| `accent` | `#1B4965` xanh hải quân | `#17503F` xanh rừng | `#6D2436` đỏ rượu |
-| `highlight` | `#F4A64E` cam | `#CFE36A` xanh chanh | `#F3CE5E` vàng bút đánh dấu |
-| `accent_tint` | tự tính | `#DCE9E2` | `#F1E3E0` |
-| `surface` | `#F1F5F9` | `#F0F5F2` | `#F8F4F1` |
-| `explain` (giải thích) | `#1F6B62` xanh lục | `#255C8A` xanh dương | `#2B5C78` xanh thép |
-| `limit` (giới hạn) | `#9C3D26` nâu đỏ | `#9C3D26` nâu đỏ | `#7A5200` vàng đất |
-| `chart_context` (mô hình so sánh) | `#8593A8` | `#82938A` | `#988A8D` |
-| `chart_2`, `chart_3` | `#C8553D`, `#2A9D8F` | `#C8553D`, `#3F7CAC` | `#2F6F8F`, `#B7791F` |
+Agent **không ghi mã màu** trong `slide_spec.json`. Muốn đổi màu trang thì dùng `tone` (3.2); muốn nhấn thì dùng `highlight` của từng loại nội dung (3.3).
 
-Bộ dựng tự tính các bản nhạt, bản vừa, bản đậm và màu chữ đặt trên từng nền. Agent **không ghi mã màu** trong `slide_spec.json`; muốn đổi màu một khối thì đổi nhãn (3.2) hoặc `emphasis` (3.3).
+### 3.2. `tone`: màu nền của cả trang
 
-### 3.2. Màu theo vai trò của nhãn
-
-Ý viết dạng `**Nhãn:** nội dung`. Bộ dựng chọn màu khối theo **nghĩa của nhãn**, nên người xem tách được điều đo được, lời giải thích và giới hạn trước khi đọc.
-
-| Vai trò | Nhãn bộ dựng nhận ra | Màu khối |
+| `tone` | Nền | Hợp với |
 |---|---|---|
-| Kết quả | Kết quả, Kết luận, Phát hiện | Khối đậm `accent`, nhãn màu sáng |
-| Giải thích | Giải thích, Giả thuyết, Cơ chế, Nguyên nhân, Lý do, Hàm ý, Ý nghĩa, Vai trò, Mục đích, Đóng góp, Ví dụ, Minh họa | Khối `explain` nhạt |
-| Giới hạn | Phạm vi, Điều kiện, Ngoại lệ, Hạn chế, Giới hạn, Rủi ro, và nhãn bắt đầu bằng Thiếu, Chưa | Khối `limit` nhạt |
-| Trung tính | Mọi nhãn khác: Đầu vào, Dữ liệu, Bước 1, tên mô hình… | Khối `accent_tint` và `surface` xen kẽ |
+| `plain` | Trắng ngà | Ảnh chụp, hình của báo cáo có nền trắng, bảng nhiều số |
+| `tint` | Màu nhạt cùng gam với `accent` | Sơ đồ, ý tưởng, công thức |
+| `sand` | Màu nhạt cùng gam với `highlight` | Công thức cốt lõi, con số chính, ví dụ |
 
-Hai khối cùng vai trò đứng cạnh nhau thì khối sau đậm hơn một bậc, để vẫn thấy ranh giới mà không cần đường kẻ.
+Không ghi `tone` thì bộ dựng tự chọn:
 
-- Muốn đúng màu thì đặt đúng nhãn. Đừng đặt nhãn "Kết quả" cho một nhận xét.
-- Một slide có 3 ý thì nên có ít nhất 2 vai trò khác nhau. Cả ba ý đều trung tính thì dùng `emphasis` để có điểm nhấn.
+- `thesis_defense`: trang công thức và trang số chính màu `sand`; hình `combine`, `curves`, `exchange` và chuỗi bước không có ghi chú màu `tint`; còn lại trắng.
+- `research_talk`: **mỗi phần của bài nói một màu nền**, lần lượt `sand`, trắng, `tint`; trang công thức `tint`, trang số chính `sand`, trang chỉ có chữ màu trắng.
+- `paper_review`: phần bên phải luôn trắng, vì màu đã nằm ở lề của người đọc. `tone` không có tác dụng.
+- Phụ lục luôn trắng, trừ khi ghi `tone`. Template có khung riêng (mục 4.6) luôn trắng.
 
-### 3.3. Một khối đậm mỗi slide
+Ghi `tone` khi muốn đổi nhịp, ví dụ ba trang công thức `sand` liền nhau thì trang giữa ghi `tint`.
 
-Thứ tự bộ dựng chọn khối đậm: ý được chỉ định bằng `emphasis` → con số lớn (`hero_metric`) → `callout` → ý có nhãn Kết quả. Đã có một khối đậm thì các khối khác nhạt.
+### 3.3. Một chỗ cần nhìn trước
 
-`"emphasis": 2` nghĩa là ý thứ hai trong `bullets` (đếm từ 1) là khối đậm. Dùng khi ý quan trọng nhất không mang nhãn "Kết quả", ví dụ "Giải pháp", "Tỉ lệ khuyết", hoặc cột "Phương pháp đề xuất" trong `pillars`.
+| Nội dung | Cách nhấn | Thành |
+|---|---|---|
+| Bảng | `highlight_cells: [[1, 2]]`, hoặc `highlight_rows: [0]` | Ô hoặc hàng nền `highlight`, chữ đậm. Ô ghi `?` tự được nhấn |
+| Biểu đồ | `highlight`: tên nhãn hoặc tên dãy | Cột `highlight`, các cột khác `accent_soft` |
+| Chuỗi bước | `highlight: true` ở bước là đóng góp mới | Đầu bước nền `accent`, chữ trắng |
+| Hình minh họa | `highlight: true` ở phần cần nhìn (mục 6.3) | Màu `highlight` |
+| Con số | `metrics`, hoặc một ý chỉ có số: `**Còn lại:** 84%` | Chữ rất lớn |
+| Câu cần nhớ | `callout` | Dải màu chạy hết bề ngang ở đáy trang |
+
+Mỗi slide nhấn **một, nhiều nhất hai** chỗ. Bốn ô vàng trong một bảng thì không ô nào nổi.
 
 ### 3.4. Bắt buộc
 
-- **Biểu đồ nhấn mạnh (mặc định):** phương pháp đề xuất dùng `accent`, mọi thứ còn lại dùng `chart_context`.
-- **Biểu đồ phân loại:** chỉ khi các nhóm ngang hàng nhau. Dùng theo thứ tự `accent`, `chart_2`, `chart_3`. Từ 4 nhóm trở lên thì tách thành nhiều biểu đồ nhỏ.
+- **Biểu đồ nhấn mạnh (mặc định):** thứ cần nhìn dùng `highlight`, mọi thứ còn lại dùng `accent_soft`. Các nhóm ngang hàng thì không ghi `highlight`, khi đó chúng cùng một màu.
 - **Một đối tượng giữ một màu** trên cả bộ slide.
-- `highlight` là màu nền, không dùng làm chữ trên nền sáng vì không đủ tương phản. Trên nền đậm nó được dùng cho nhãn và con số.
+- Ý ngang hàng nhau thì bằng nhau: cùng cỡ chữ, cùng bề rộng cột. Không tô đậm riêng một cột để trang trí.
 - Không dùng màu làm tín hiệu duy nhất. Luôn kèm nhãn chữ, vì có người khó phân biệt màu.
-- Tương phản chữ và nền từ 4.5; hình và nền từ 3.
+- Tương phản chữ và nền từ 4.5. Nhãn đậm từ 18pt trên mảng đậm từ 4.
 
-**Ngoại lệ:** trường có màu riêng thì ghi `brand.palette_override: {"accent": "#…"}`; khi đó màu của trường thay cho màu của kiểu slide, và phải kiểm tra lại tương phản. Ảnh chụp hoặc hình trong báo cáo giữ màu gốc.
+**Ngoại lệ:** ảnh chụp và hình trong báo cáo giữ màu gốc.
+
+### 3.5. Màu của trường
+
+Có `template_pptx` hoặc `brand.palette_override: {"accent": "#…", "accent_secondary": "#…"}` thì **màu của trường thay cho màu của kiểu slide**. Bộ dựng lấy hai màu đó rồi tự tính cả bảng ở 3.1 theo cùng một công thức: màu chính quá nhạt thì làm đậm lên cho đủ tương phản, màu phụ quá tối thì làm sáng lên để đặt được chữ đen. Hai màu của trường gần giống nhau thì màu nhấn lấy của style.
 
 **Lỗi cần tránh**
 
 | Lỗi | Vì sao là slop | Thay bằng |
 |---|---|---|
-| Gradient, glow, đổ bóng, nền ảnh | Trang trí, không mang nghĩa | Mảng màu phẳng |
-| Mỗi thẻ một màu cho vui mắt | Người xem tưởng màu có nghĩa | Màu theo vai trò của nhãn |
-| Tô màu nhấn 4–5 chỗ trên một slide | Chỗ nào cũng nổi thì không chỗ nào nổi | Một hàng, một số, hoặc một ô |
+| Gradient, glow, đổ bóng | Trang trí, không mang nghĩa | Màu phẳng |
+| Mỗi ý một khung, mỗi khung một màu | "Đóng khung" khắp trang, mắt không biết nhìn đâu | Chữ để thoáng, ngăn bằng vạch màu ngắn hoặc khoảng trắng |
+| Nền xám, đen, hoặc màu trầm cho cả trang | Nặng, khó đọc khi phòng sáng | Ba nền ở 3.2; mảng đậm chỉ cho nửa trang hoặc trang kết luận |
+| Chữ xám nhạt trên nền màu nhạt | Người ngồi xa không đọc được | Chữ `text` cho nội dung, `accent_ink` cho nhãn |
 | Đỏ là xấu, xanh lá là tốt | Có người không phân biệt được | Mũi tên ↑ ↓ và chữ |
-| Khung viền quanh hình, vạch ngang dưới tiêu đề | Cổ điển, tốn chỗ, không thêm thông tin | Khoảng trắng và mảng màu |
-
-### 3.5. Gáy phần (chỉ `thesis_defense`)
-
-Dải hẹp ở mép trái, mỗi ô là một phần của bài nói. Ô mang màu nhấn cho biết đang ở phần nào; ô `PL` (tiếng Anh là `A`) là phụ lục.
-
-- Khi trình chiếu, **bấm vào một ô để nhảy tới slide đầu của phần đó**. Dùng khi hội đồng hỏi lại một phần, hoặc để mở phụ lục.
-- Bộ dựng tạo gáy từ `section`. `4. Kết quả: tốc độ` và `4. Kết quả: chi phí` là cùng một phần. Từ 2 đến 10 phần thì có gáy.
-- Không có trên bìa, mục lục, và khi dùng template của trường. Bật, tắt bằng `rail` của từng kiểu trong YAML.
 
 ## 4. Bố cục
 
-**Nguyên tắc:** bố cục đi theo quan hệ giữa các ý. Chọn theo hai bước: **nội dung** quyết định `layout` (4.2), **điều muốn người xem nhớ** quyết định `composition` (4.4).
+**Nguyên tắc:** mỗi slide là **một bằng chứng thật lớn và chữ để thoáng quanh nó**. Chọn theo hai bước: **nội dung** quyết định trường nào được ghi (4.2), **điều muốn người xem nhớ** quyết định `composition` (4.4).
 
-### 4.1. Lưới (16:9, 13.333 × 7.5 in)
+### 4.1. Khung trang của ba kiểu slide (16:9, 13.333 × 7.5 in)
 
-| Vùng | Vị trí |
-|---|---|
-| Lề trái, phải | 0.65 in. Vùng dùng được rộng 12.03 in |
-| Tên phần | Trên 0.35, cao 0.41 |
-| Tiêu đề | Trên 0.76, cao tối đa 1.07 (hai dòng). Có logo ở trên thì hẹp lại 1.5 in |
-| Nội dung | Cách tiêu đề 0.3, đến 7.08 |
-| Cột bên | `margin` rộng 4.35 (33%), `anatomy` 4.7 (35%), `spotlight` 4.8 (36%), sát mép phải, từ đỉnh tới đáy slide |
-| Dải khối ở đáy | `full`, `anatomy`, `blackboard`, `versus`, `statement`: cao theo chữ, chạy hết bề ngang |
-| Gáy phần (`thesis_defense`) | Sát mép trái, rộng 0.36 |
+```text
+ thesis_defense           research_talk            paper_review
+ ┌────────────────────┐   ┌────────────────────┐   ┌──────┬─────────────┐
+ │▌Tên phần           │   │ Tên phần           │   │██████│             │
+ │▌Tiêu đề 32pt       │   │ TIÊU ĐỀ 41pt       │   │█Tiêu█│             │
+ │                    │   │░░░░░░░░░░░░░░░░░░░░│   │█đề███│  BÀI BÁO:   │
+ │  BẰNG CHỨNG   Ý 1  │   │░ BẰNG CHỨNG ░ Ý 1 ░│   │░░░░░░│  hình, bảng,│
+ │               Ý 2  │   │░░░░░░░░░░░░░░ Ý 2 ░│   │░Lời ░│  công thức  │
+ │████ callout ███████│   │▒▒▒▒ callout ▒▒▒▒▒▒▒│   │░đọc ░│▒▒ callout ▒▒│
+ └────────────────────┘   └────────────────────┘   └──────┴─────────────┘
+```
 
-Ba đường thẳng hàng phải giữ trên mọi slide: mép trái 0.65, đỉnh tên phần 0.35, đỉnh tiêu đề 0.76. Lật slide mà tiêu đề nhảy chỗ là lỗi.
+| Vùng | `thesis_defense` | `research_talk` | `paper_review` |
+|---|---|---|---|
+| Dấu hiệu | Vạch vàng ở mép trái, cao bằng tiêu đề | Tiêu đề rất lớn, cả trang đổi màu theo phần | Lề của người đọc rộng 4.17 in bên trái |
+| Nội dung | Trái, phải 0.65; từ 1.44 đến 7.19 | Trái, phải 0.65; từ 1.58 đến 7.19 | Từ 4.58 đến 12.92; từ 0.35 đến 7.19 |
+| `callout` | Dải `accent` hết bề ngang, cao 0.81 (hai dòng: 0.98) | Dải `highlight`; trên nền `sand` là `accent` | Dải `highlight` ở phần bên phải |
 
-### 4.2. Chọn `layout` theo nội dung
+Vị trí tiêu đề do bộ dựng giữ cố định. Lật slide mà tiêu đề nhảy chỗ là lỗi.
 
-Tìm dòng **đầu tiên** khớp với câu chính của slide.
+### 4.2. Chọn nội dung cho slide
+
+Tìm dòng **đầu tiên** khớp với câu chính của slide. `layout` là tên loại slide; bộ dựng nhìn vào **các trường có dữ liệu** để vẽ.
 
 | Mã | Câu chính là… | `layout` và trường đi kèm |
 |---|---|---|
-| B1 | Một con số quan trọng, có bối cảnh so sánh | `metric_chart`: `chart` và `hero_metric` |
-| B1b | Một con số đứng riêng | `hero_metric` và 2–3 ý có nhãn |
+| B1 | Một đến bốn con số quan trọng | `hero_metric` kèm `metrics` và 2–3 ý có nhãn |
+| B1b | Một con số có bối cảnh so sánh | `metric_chart`: `chart` và `hero_metric` |
 | B2 | So sánh độ lớn, xu hướng | `chart` |
 | B3 | Cần giá trị chính xác, hoặc nhiều độ đo | `table` |
-| B4 | Ý nghĩa của công thức | `two_col`: `math_latex`, `symbols`, và các ý Cách đọc, Ví dụ, Vai trò (mục 6.1) |
-| B5 | Cách một hệ thống hoạt động | `diagram_pipeline` nếu là chuỗi 2–8 bước (nên 3–5); hai, ba khối trao đổi với nhau: `illustration` `exchange`; còn lại `two_col` kèm `images` |
-| B6 | Hai, ba phương án khác nhau ở đâu | `two_col` kèm `columns`, hoặc `two_col` với 2 hình |
+| B4 | Ý nghĩa của công thức | `two_col`: `math_latex` và `symbols` (mục 6.1) |
+| B4b | Công thức áp dụng vào số cụ thể | `two_col`: `table`, `chart` hoặc `illustration` kèm `math_latex` |
+| B5 | Cách một hệ thống hoạt động | `diagram_pipeline` nếu là chuỗi 2–8 bước (nên 3–5); hai, ba khối trao đổi với nhau: `illustration` `exchange`; còn lại `images` của báo cáo |
+| B6 | Hai, ba phương án khác nhau ở đâu | `two_col` kèm `columns`, hoặc `table` |
 | B6b | Trước và sau, cũ và mới | `as_is_to_be` kèm `columns` |
-| B7 | Một khái niệm hoặc bối cảnh | `bullets` kèm `images` của báo cáo, hoặc `two_col` kèm `illustration` (mục 6.3) |
-| B8 | 2–6 ý ngang hàng (đóng góp, hạn chế) | `cards` |
+| B7 | Một khái niệm hoặc bối cảnh | `bullets` kèm `images` của báo cáo, hoặc kèm `illustration` (mục 6.3) |
+| B8 | 2–5 ý ngang hàng (đóng góp, hạn chế) | `cards` |
 | B9 | Câu hỏi và câu trả lời | `qa` |
-| B10 | Chỉ có chữ, không thể vẽ | `bullets`, 3–4 ý |
+| B10 | Chỉ có chữ, không thể vẽ | `bullets`, 3–5 ý |
 | B11 | Việc diễn ra theo thời gian | `milestone_timeline` kèm `milestones` |
 
-`toc`, `section_divider`, `references` có bố cục riêng. Với B8, B9 và mục lục, viết mọi ý dạng `**Nhãn:** Nội dung`, viết hoa chữ đầu của nội dung.
+`toc`, `section_divider`, `references` có bố cục riêng. Mọi ý viết dạng `**Nhãn:** Nội dung`, viết hoa chữ đầu của nội dung.
 
-### 4.3. Bắt buộc
+**Hai bằng chứng trên một slide** chỉ khi chúng nói cùng một điều: bảng số và công thức tính ra nó, hình của bài và biểu đồ dựng lại, tỉ lệ chia dữ liệu và biểu đồ tỉ lệ thiếu. Bộ dựng tự xếp chồng hoặc xếp cạnh nhau, cách nào cho chữ và hình lớn hơn thì lấy. Từ ba bằng chứng trở lên thì tách slide; riêng `images` được tới 3 hình.
 
-- Mọi khối bám vào lưới. Các khối cùng loại bằng nhau về chiều rộng và lề trong.
-- Khối màu chạm nhau và chạy ra mép slide, hoặc cách nhau đúng một khe hẹp (`bento`). Không đặt khối lơ lửng giữa nền trắng.
-- Bằng chứng chính chiếm **ít nhất một nửa** vùng nội dung.
-- Nội dung xuống tới ít nhất 60% chiều cao. Chữ dùng ít nhất 42% chiều cao của các khối màu. Thấp hơn thì bộ dựng gợi ý (`content fills only`, `coloured blocks are … empty`): thêm nội dung theo mục 2.5, hoặc đổi sang bố cục nhỏ hơn.
-- Tiêu đề và tên phần ở **cùng một vị trí** trên mọi slide, trừ bìa.
+### 4.3. Hình và biểu đồ phải lớn
 
-**Ngoại lệ:** bìa, và slide phụ lục có bảng lớn (được dùng hết vùng nội dung).
+Bộ dựng thử tám mức cỡ cho bằng chứng và lấy mức lớn nhất mà chữ vẫn từ 20pt. Viền trắng quanh ảnh được cắt trước khi đặt. Agent giúp hình lớn hơn bằng cách:
 
-**Lỗi cần tránh:** nội dung dồn lên góc trái trên, nửa dưới bỏ trống; khối màu lớn chỉ chứa một dòng chữ; thêm hình trang trí để lấp chỗ trống; bảng 2 hàng kéo giãn cho đầy slide.
+| Muốn | Làm |
+|---|---|
+| Hình ngang lớn hơn | `composition: full`, 2 ý, không `callout` |
+| Hình đứng hoặc vuông lớn hơn | `margin`, 2 ý ngắn |
+| Biểu đồ có chữ to | Dựng bằng `chart` thay cho ảnh chụp biểu đồ, khi báo cáo có số |
+| Hình của báo cáo nhiều khung | Cắt thành file riêng lấy đúng khung cần nói, hoặc tách thành hai slide |
+| Không bị mờ | Lấy ảnh gốc rộng từ 1600 px. Dưới 80 dpi thì bộ dựng cảnh báo `blurry` |
 
 ### 4.4. Chọn `composition`: mười hai cách sắp xếp
 
-`composition` là một trường của slide trong `slide_spec.json`. Nó quyết định **mắt nhìn vào đâu trước**. Agent ghi cho **mọi** slide nội dung. Không ghi thì bộ dựng chọn theo thứ tự của kiểu slide trong YAML, có tránh lặp lại.
+`composition` là một trường của slide trong `slide_spec.json`. **Không ghi thì bộ dựng tự chọn:** nó thử lần lượt các bố cục theo thứ tự của kiểu slide trong YAML, chấm theo cỡ chữ, diện tích hình và độ đầy của trang, và tránh lặp lại bố cục vừa dùng. Agent chỉ ghi khi muốn một điểm nhấn cụ thể, thường là `spotlight`, `statement`, `mirror`, `numbered`, `pillars`.
 
-`█` khối đậm · `▒` khối vừa · `░` khối nhạt · khoảng trắng là nền trắng.
+`█` mảng đậm · `▒` mảng nhấn · `━` vạch màu ngắn phía trên ghi chú.
 
 ```text
- margin                  bento                   full                    spotlight
- ┌──────────────┬─────┐  ┌────────────────────┐  ┌────────────────────┐  ┌────────────┬───────┐
- │ Tiêu đề      │░Ý 1░│  │ Tiêu đề            │  │ Tiêu đề            │  │ Tiêu đề    │███████│
- │              │░░░░░│  │ ┌───────────┐██████│  │ ┌────────────────┐ │  │            │█KẾT███│
- │  BẰNG        │▒Ý 2▒│  │ │ BẰNG      │█Ý 1██│  │ │   BẰNG CHỨNG   │ │  │  BẰNG      │█LUẬN██│
- │  CHỨNG       │▒▒▒▒▒│  │ │ CHỨNG     │██████│  │ └────────────────┘ │  │  CHỨNG     │█TO████│
- │              │░Ý 3░│  │ └───────────┘──────│  │░Ý 1░░▒Ý 2▒▒░Ý 3░░░░│  │            │▓Ý 2▓▓▓│
- │              │░░░░░│  │ ░Ý 2░░░░  ▒Ý 3▒▒▒▒ │  │░░░░░░▒▒▒▒▒▒░░░░░░░░│  │            │▓▓▓▓▓▓▓│
- └──────────────┴─────┘  └────────────────────┘  └────────────────────┘  └────────────┴───────┘
- anatomy                 blackboard              ledger                  pillars
- ┌──────────────┬─────┐  ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐
- │ Tiêu đề      │Kí   │  │█Tiêu đề████████████│  │ Tiêu đề            │  │ Tiêu đề            │
- │              │hiệu │  │████████████████████│  │█Nhãn 1█░Nội dung░░░│  │░░░░░░░▒▒▒▒▒▒███████│
- │  CÔNG        │░γ ░░│  │███ CÔNG THỨC ██████│  │███████░░░░░░░░░░░░░│  │░Ý 1░░░▒Ý 2▒▒█Ý 3███│
- │  THỨC        │ μ   │  │████████████████████│  │▓Nhãn 2▓▒Nội dung▒▒▒│  │░░░░░░░▒▒▒▒▒▒███████│
- │░Cách ░▒Ví ▒▒▒│░σ ░░│  │▓γ▓▓▓▓▓μ▓▓▓▓▓σ▓▓▓▓▓▓▓│  │▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒▒▒▒▒▒│  │░░░░░░░▒▒▒▒▒▒███████│
- │░đọc  ░▒dụ ▒▒▒│ K   │  │░Cách đọc░░▒Ví dụ▒▒▒│  │█Nhãn 3█░Nội dung░░░│  │░░░░░░░▒▒▒▒▒▒███████│
- └──────────────┴─────┘  └────────────────────┘  └────────────────────┘  └────────────────────┘
- stairs                  statement               versus                  cards
+ margin                  mirror                  full                    spotlight
+ ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐  ┌───────────┬────────┐
+ │ Tiêu đề            │  │ Tiêu đề            │  │ Tiêu đề            │  │ Tiêu đề   │████████│
+ │ ┌──────────┐ Ý 1   │  │ Ý 1   ┌──────────┐ │  │ ┌────────────────┐ │  │           │█Ý 1████│
+ │ │  BẰNG    │ …     │  │ …     │  BẰNG    │ │  │ │   BẰNG CHỨNG   │ │  │   BẰNG    │█…██████│
+ │ │  CHỨNG   │       │  │       │  CHỨNG   │ │  │ └────────────────┘ │  │   CHỨNG   │████████│
+ │ │          │ Ý 2   │  │ Ý 2   │          │ │  │ ━━━━━━   ━━━━━━    │  │           │█Ý 2████│
+ │ └──────────┘ …     │  │ …     └──────────┘ │  │ Ý 1 …    Ý 2 …     │  │           │█…██████│
+ └────────────────────┘  └────────────────────┘  └────────────────────┘  └───────────┴────────┘
+ anatomy                 metrics                 ledger                  numbered
  ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐
- │ Tiêu đề     ███████│  │████████████████████│  │ Tiêu đề            │  │ Tiêu đề            │
- │       ▒▒▒▒▒▒█Bước 3│  │█ MỘT CÂU RẤT TO  ██│  │░Cũ░░░░░░[→]█Mới███│  │ ┌────────┐ ░Ý 1░░░ │
- │       ▒Bước▒███████│  │█ TRÊN NỀN ĐẬM    ██│  │░· ý░░░░░░░░█· ý███│  │ │ BẰNG   │         │
- │░░░░░░░▒2▒▒▒▒███████│  │████████████████████│  │░· ý░░░░░░░░█· ý███│  │ │ CHỨNG  │ ▒Ý 2▒▒▒ │
- │░Bước 1▒▒▒▒▒▒███████│  │▓Ý 1▓▓▓▓Ý 2▓▓▓▓Ý 3▓▓│  │▒Cơ chế: …▒▒▒▒▒▒▒▒▒│  │ └────────┘         │
+ │ Tiêu đề            │  │ Tiêu đề            │  │ Tiêu đề            │  │ Tiêu đề            │
+ │   γ·A + (1−γ)·B    │  │ 0.49     0.31      │  │ Nhãn 1   Nội dung  │  │ (1) Nhãn 1         │
+ │   │  │     │       │  │ độ đo 1  độ đo 2   │  │ ────────────────── │  │     Nội dung       │
+ │  ┌┘  │     └──┐    │  │ công thức nhỏ      │  │ Nhãn 2   Nội dung  │  │ (2) Nhãn 2         │
+ │  γ   A        B    │  │ ━━━━━━   ━━━━━━    │  │ ────────────────── │  │     Nội dung       │
+ │ nghĩa nghĩa  nghĩa │  │ Ý 1 …    Ý 2 …     │  │ Nhãn 3   Nội dung  │  │ (3) Nhãn 3 …       │
+ └────────────────────┘  └────────────────────┘  └────────────────────┘  └────────────────────┘
+ pillars                 stairs                  versus                  statement
+ ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐
+ │ Tiêu đề            │  │ Tiêu đề            │  │ Tiêu đề            │  │████████████████████│
+ │ ━━━━   ━━━━   ━━━━ │  │ ▷B1▷ ▶B2▶ ▷B3▷     │  │ ██ Cũ ███ ▒▒ Mới ▒▒│  │█ MỘT CÂU RẤT TO, ██│
+ │ Ý 1    Ý 2    Ý 3  │  │ làm  làm  làm      │  │ · ý       · ý      │  │█ CỤM CHÍNH ▒▒▒▒ ███│
+ │ …      …      …    │  │ gì   gì   gì       │  │ · ý       · ý      │  │████████████████████│
+ │                    │  │ ━━━━━━   ━━━━━━    │  │ ━━━━━━   ━━━━━━    │  │█Ý 1 ███Ý 2 ███Ý 3 █│
+ │                    │  │ Ý 1 …    Ý 2 …     │  │ Ý 1 …    Ý 2 …     │  │█…   ███…   ███…   █│
  └────────────────────┘  └────────────────────┘  └────────────────────┘  └────────────────────┘
 ```
 
-**Khi slide có bằng chứng** (hình, bảng, biểu đồ, hình minh họa)
-
-| `composition` | Trông thế nào | Dùng khi | Không dùng khi |
+| `composition` | Dùng được khi slide có | Dùng khi | Không dùng khi |
 |---|---|---|---|
-| `margin` | Bằng chứng trên nền trắng; cột khối màu chạy hết mép phải, mỗi ý một khối | Hình vuông hoặc đứng, biểu đồ, bảng 2–3 cột; 2–4 ý | Hình ngang (rộng gấp 1.9 lần cao trở lên) |
-| `bento` | Lưới khối cách nhau khe hẹp: bằng chứng ở ô lớn, ý chính là ô đậm bên cạnh, các ý khác ở hàng dưới | 2–4 ý có mức quan trọng khác nhau; thiết lập thực nghiệm; tổng hợp kết quả | Bảng trên 5 cột; ý dài trên 30 từ |
-| `full` | Bằng chứng rộng hết slide; các ý là dải khối màu ở đáy | Hình ngang, chuỗi bước, `exchange`, bảng từ 4 cột | Hơn 4 ý |
-| `spotlight` | Cột đậm 36% bên phải, một câu kết luận cỡ 24–32 hoặc một con số rất to | **Kết quả quan trọng nhất**, con số gây chú ý | Slide phụ trợ; ngay sau một slide nền đậm |
-| `cards` | Bằng chứng và thẻ rời | Phụ lục; khi các cách khác không vừa | Slide chính cần điểm nhấn |
+| `margin` | Hình, bảng, biểu đồ, hình minh họa, công thức, số | Bằng chứng vuông hoặc đứng, 2–3 ý. Bố cục thường dùng nhất | Hình rất ngang |
+| `mirror` | Hình, bảng, biểu đồ, hình minh họa | Như `margin`, chữ bên trái. Đổi nhịp sau hai slide `margin`, hoặc người nghe cần đọc giải thích trước khi nhìn hình | |
+| `full` | Mọi bằng chứng | Hình ngang, bảng nhiều cột, hai bằng chứng trên một slide | Trên 4 ý |
+| `spotlight` | Hình, bảng, biểu đồ, hình minh họa, công thức | **Ví dụ có số**, kết quả cần dừng lại lâu. Nửa trang bên phải là mảng đậm chứa ý | Hai slide liền nhau; ý dài trên 30 từ |
+| `anatomy` | `math_latex` và `symbols` | Trang công thức: đường nối dẫn từ từng ký hiệu xuống nghĩa của nó | Chưa có `symbols` |
+| `metrics` | `metrics` hoặc `hero_metric` | Kết quả chính là 1–4 con số | |
+| `ledger` | Các ý có nhãn; hoặc bằng chứng nhỏ kèm ý | Định nghĩa bài toán, hạn chế, tóm tắt: nhãn bên trái, nội dung bên phải | Các ý cần so theo chiều ngang |
+| `numbered` | Chỉ có chữ | Câu hỏi nghiên cứu, câu hỏi thảo luận, các ý có thứ tự | Ý không có thứ tự và không cần gọi tên bằng số |
+| `pillars` | Các ý có nhãn; hoặc bằng chứng kèm ý | 2–4 thành phần ngang hàng, mỗi cột một thành phần | Trên 4 ý |
+| `stairs` | `stages`, `milestones` | Chuỗi bước. Trang trống nhiều thì bộ dựng tự chuyển sang xếp dọc | |
+| `versus` | `columns` | Trước và sau, đóng góp và hạn chế, 2–3 phương án | Các bên không cùng loại |
+| `statement` | `callout` và ý | Kết luận: một câu lớn trên nền đậm, cụm trong `**…**` có nền màu nhấn. Dùng 1 lần mỗi bộ | Có hình, bảng; câu dài hơn 25 từ |
 
-**Khi slide có công thức** (`math_latex`)
-
-| `composition` | Trông thế nào | Dùng khi |
-|---|---|---|
-| `anatomy` | Công thức lớn trên nền trắng; cột phải giải nghĩa **từng ký hiệu**; dải dưới là cách đọc và ví dụ. Ba ký hiệu đầu có cùng màu ở công thức và ở lời giải nghĩa | Công thức có 3–7 ký hiệu mới. Mặc định cho mọi công thức |
-| `blackboard` | Cả slide nền đậm, công thức rất lớn; dải ký hiệu ở dưới; cách đọc và ví dụ ở đáy | **Công thức quan trọng nhất** của bài, 1 lần (nhiều nhất 2) mỗi bộ. Tối đa 6 ký hiệu, 3 ý |
-| `margin`, `full` | Như trên, không có bảng ký hiệu riêng | Công thức đã giải thích ở slide trước |
-
-**Khi slide chỉ có chữ** (mọi ý có nhãn)
-
-| `composition` | Trông thế nào | Dùng khi | Không dùng khi |
-|---|---|---|---|
-| `ledger` | Nhãn trên gáy đậm bên trái, nội dung bên phải, mỗi hàng một dải màu | 2–5 cặp khái niệm và nội dung: đầu vào, yêu cầu, đầu ra; hỏi và đáp; tóm tắt | Các ý cần so theo chiều ngang |
-| `pillars` | 2–4 cột cao bằng nhau, cột quan trọng là khối đậm. Nhãn kết thúc bằng số (`Câu hỏi 1`) thành chữ số rất lớn | Thành phần ngang hàng, câu hỏi nghiên cứu, đóng góp | Nhãn quá 5 từ |
-| `stairs` | 3–5 cột cao dần, bậc cuối là khối đậm | Các bước dẫn tới một kết quả; quá trình phát triển; mức độ tăng dần | Các ý không có thứ tự |
-| `bento` | Một ô lớn đậm và 1–4 ô nhỏ | Một ý chính và các ý bổ trợ | Các ý ngang hàng |
-| `statement` | Cả slide nền đậm, `callout` cỡ 32–44, 1–4 ý ngắn ở dải dưới | Kết luận, thông điệp của buổi nói | Có hình, bảng; câu dài hơn 25 từ |
-| `cards` | Thẻ rời | Phụ lục, câu hỏi dự đoán | |
-
-**Khi so sánh hoặc có một con số**
-
-| `composition` | Trông thế nào | Dùng khi |
-|---|---|---|
-| `versus` | Hai nửa chạm nhau, tràn ra mép. Với `as_is_to_be`, nửa phải là khối đậm và có mũi tên màu nhấn. Thêm được 1–3 `bullets` thành dải ở đáy | Trước và sau; đóng góp và hạn chế; hai phương án; hai thành phần của một hàm mục tiêu |
-| `spotlight` | Con số cỡ tới 80 ở cột đậm; 2–5 ý thành các hàng bên trái | Con số mở đầu, quy mô vấn đề |
-| `bento` | Con số ở ô đậm lớn; 1–4 ý ở các ô nhỏ: độ đo thứ hai, điều kiện, phạm vi | Kết quả chính là một con số |
-
-**Trường nào vào chỗ nào**
-
-| Muốn | Ghi trong slide |
-|---|---|
-| Câu kết luận to trong `spotlight` | `callout`. Không có thì bộ dựng lấy ý có nhãn Kết quả, rồi tới ý đầu tiên. Dưới 16 từ |
-| Câu to trong `statement` | Bắt buộc có `callout`, kèm `bullets`. Đặt cụm chính trong `**…**` để nó mang màu nhấn |
-| Khối đậm là một ý cụ thể | `emphasis`: số thứ tự của ý trong `bullets` |
-| Số to trong `pillars` | Mọi nhãn cùng dạng `Tên + số`: `**Câu hỏi 1:** …`, `**Câu hỏi 2:** …` |
-| Giải nghĩa ký hiệu | `symbols`, xem mục 6.2 |
-| Đánh số trên hình | `marks`, xem mục 6.4 |
+- `paper_review` đưa ý vào lề của người đọc, nên `margin`, `mirror`, `spotlight` đều thành `full` ở phần bên phải.
+- Slide tên "Kết luận", có `callout` và không quá 3 ý thì tự thành `statement`.
+- Ghi một bố cục không hợp với nội dung thì có cảnh báo `does not suit this content` kèm các tên dùng được. Bố cục hợp nhưng không đủ chỗ thì bộ dựng lấy bố cục khác.
 
 ```json
 {"section": "4. Kết quả", "layout": "chart", "composition": "spotlight",
- "title": "…", "title_kind": "action_title", "callout": "một câu kết luận, dưới 16 từ",
- "chart": {"…": "…"}, "bullets": ["**Giải thích:** …", "**Phạm vi:** …"]}
+ "title": "…", "title_kind": "action_title",
+ "chart": {"…": "…"}, "bullets": ["**Kết quả:** …", "**Giải thích:** …"]}
 ```
-
-**Bộ dựng kiểm tra trước khi vẽ.** Bố cục được ghi mà không vừa nội dung thì nó vẽ cách khác và cảnh báo `does not fit this content`. Khi đó rút gọn chữ, hoặc chọn bố cục khác. Tên sai thì cảnh báo kèm các tên dùng được cho slide đó.
 
 ### 4.5. Nhịp của cả bộ
 
-Bộ slide đơn điệu khi slide nào cũng là "hình trên nền trắng, chữ bên cạnh". Quy tắc, bộ dựng có kiểm tra:
-
 | Quy tắc | Cách làm |
 |---|---|
-| Hai slide liền nhau **không** cùng `composition` | Đọc lại cả dãy `composition` trước khi dựng |
-| Không quá **4** slide nền trắng liền nhau (`margin`, `full`, `anatomy`, `cards`) | Chen `bento`, `ledger`, `pillars`, `versus` hoặc một slide nền đậm |
-| `margin` và `full` cộng lại không quá **1/2** số slide chính | Đổi bớt sang `bento` |
-| Slide nền đậm (`spotlight`, `statement`, `blackboard`): khoảng **1 trên 5**, không đứng liền nhau | Chỉ cho con số mở đầu, công thức cốt lõi, kết quả chính, kết luận |
-| `research_talk`: slide công thức không quá **1/4** số slide chính | Giữ công thức cần để hiểu điểm mới, còn lại vào phụ lục |
-| Bộ từ 10 slide chính dùng ít nhất **6** `composition` khác nhau | |
-| Slide Câu hỏi nghiên cứu và slide Kết luận nối được với nhau | Cùng nhãn `Câu hỏi 1`, `Câu hỏi 2`, cùng thứ tự |
+| Không quá 3 slide liền nhau cùng `composition` và cùng nền | Đổi `tone`, hoặc `margin` → `mirror` → `full` |
+| Mỗi phần chính có một điểm dừng | `spotlight` cho ví dụ, `metrics` cho kết quả, `statement` cho kết luận |
+| Không quá **1/3** slide chính chỉ có chữ | Thay bằng `illustration`, `table`, `stages` |
+| `research_talk`: trang công thức không quá **1/4** số slide chính | Giữ công thức cần để hiểu điểm mới, còn lại vào phụ lục |
+| Sau trang công thức là trang ví dụ | `anatomy` → `spotlight` với đúng công thức đó thay số |
+| Câu hỏi nghiên cứu và Kết luận nối được với nhau | Cùng nhãn `Câu hỏi 1`, `Câu hỏi 2`, cùng thứ tự |
 
-Đổi bố cục vì nội dung khác, không đổi chỉ để cho khác. Chuỗi slide so sánh trực tiếp (ba bộ dữ liệu, cùng một biểu đồ) thì giữ nguyên, và bỏ qua gợi ý của bộ dựng.
-
-**Ví dụ một dãy có nhịp** (kết cấu 14 slide chính): `margin` → `ledger` → `pillars` → `anatomy` → `bento` → `full` → `versus` → `blackboard` → `full` → `stairs` → `bento` → `anatomy` → `spotlight` → `statement`.
+Đổi bố cục vì nội dung khác, không đổi chỉ để cho khác. Chuỗi slide so sánh trực tiếp (ba bộ dữ liệu, cùng một biểu đồ) thì giữ nguyên.
 
 | Đơn điệu | Có điểm nhấn |
 |---|---|
-| Mọi slide: hình ở trên, ba thẻ ở dưới | `full` → `margin` → `spotlight` cho kết quả chính → `bento` |
-| Ba công thức liền nhau trên nền trắng | `anatomy` → `versus` nói ý nghĩa → `blackboard` cho công thức cốt lõi |
-| Đóng góp viết thành 4 gạch đầu dòng | `pillars` với `**Đóng góp 1:** …` và `emphasis` cho đóng góp chính |
-| Kết luận là danh sách ý | `statement` với một câu trả lời, ba ý ngắn ở dải dưới |
-| Ba slide nền đậm liền nhau để "nổi bật" | Một `spotlight` cho kết quả quan trọng nhất, hai slide kia nền trắng |
+| Mọi slide: hình bên trái, chữ bên phải, nền trắng | `margin` → `anatomy` nền `sand` → `spotlight` cho ví dụ → `full` |
+| Ba công thức liền nhau | Công thức → ví dụ số → công thức tiếp theo |
+| Đóng góp viết thành 4 gạch đầu dòng | `pillars` hoặc `ledger`, mỗi đóng góp có nhãn và bằng chứng |
+| Kết quả chính nằm trong một câu | `metrics`: con số 80–110pt, kèm điều kiện đo |
+| Kết luận là danh sách ý | `statement`: một câu trả lời, ba ý ngắn bên dưới |
+
+### 4.6. Khi giữ template của trường
+
+Nội dung, bố cục và cỡ chữ giữ nguyên; chỉ khung và màu đổi theo trường.
+
+| Template | Bộ dựng làm |
+|---|---|
+| Ảnh nền có một vùng trống lớn (thường gặp nhất) | Mọi trang giữ ảnh, phủ màu `tone` rất nhạt. `thesis_defense` có dải tiêu đề đậm trên cùng; `paper_review` có cột tiêu đề đậm bên trái, nằm **dưới** hoa văn của trường; nửa trang của `spotlight` dùng `accent_mid` với chữ đen; `callout` thành dải bo tròn nằm cạnh hoa văn |
+| Có đầu trang, chân trang hoặc khung riêng | Mọi thứ nằm trong vùng an toàn, nền trắng, không chạm mép |
+| Trắng, chỉ có font và màu | Như không có template, dùng màu của trường |
+
+Bìa, trang ngăn phần và trang kết luận lấy ảnh của template nếu có; chữ đặt vào chỗ trống nhất của ảnh. Template nền tối không hợp với style này: có cảnh báo, và nên xin bản nền sáng.
+
+**Lỗi cần tránh:** thu nhỏ nội dung vì có template; đè chữ lên logo hoặc hoa văn; tự vẽ lại logo.
 
 ## 5. Biểu đồ và bảng
 
@@ -445,17 +437,19 @@ Không dùng: biểu đồ 3D, biểu đồ tròn, hai trục tung, radar.
 - Có tên độ đo, đơn vị, bộ dữ liệu và chiều tốt: "recall@20 ↑", "RMSE ↓".
 - Tối đa 8 cột hoặc 4 đường. Nhiều hơn thì chọn lọc theo 5.4.
 - Ghi giá trị trực tiếp lên cột; khi đó bỏ đường lưới. Nhiều điểm thì chỉ ghi điểm đầu, cuối và điểm được nhắc tới.
-- Từ hai dãy trở lên thì có chú giải. Dãy được nhấn mạnh dùng `accent`, các dãy còn lại phân biệt bằng nét liền và nét đứt.
+- Từ hai dãy trở lên thì có chú giải. Dãy được nhấn mạnh dùng màu nhấn, các dãy còn lại phân biệt bằng nét liền và nét đứt.
 - Nguồn có độ lệch chuẩn thì vẽ khoảng sai số và ghi rõ đó là gì.
 
 ### 5.3. Bảng: bắt buộc
 
-- Phần chính tối đa 7 hàng × 6 cột, tính cả đầu bảng. Bảng lớn hơn đưa vào phụ lục.
-- Số căn phải, chữ căn trái. Cùng một cột có cùng số chữ số thập phân **như trong nguồn**.
-- Đơn vị và chiều tốt đặt ở đầu cột, không lặp lại trong ô.
+- Phần chính tối đa 7 hàng × 7 cột, chưa tính đầu bảng. Bảng lớn hơn đưa vào phụ lục.
+- Số nằm giữa cột, chữ căn trái. Cùng một cột có cùng số chữ số thập phân **như trong nguồn**.
+- Đơn vị và chiều tốt đặt ở đầu cột hoặc tên hàng, không lặp lại trong ô.
 - Giá trị tốt nhất in đậm (`bold_cells`). Bằng nhau thì in đậm cả hai.
-- **Hàng cần nhìn trước** đặt vào `highlight_rows`: hàng đó mang màu nhấn. Chỉ một hàng mỗi bảng: phương pháp đề xuất, hoặc hàng mà tiêu đề nhắc tới.
-- Bộ dựng vẽ đầu bảng là dải đậm, mỗi hàng một dải nhạt, không kẻ khung.
+- **Ô cần nhìn trước** đặt vào `highlight_cells`, hoặc cả hàng vào `highlight_rows`. Một, hai ô mỗi bảng: giá trị mà tiêu đề nhắc tới.
+- Hàng cuối là tổng hoặc kết quả thì ghi `total_row: true`.
+- Dữ liệu thiếu ghi `?`: bộ dựng tự nhấn ô đó.
+- Bộ dựng vẽ đầu bảng là dải đậm, giữa hai hàng là một đường mảnh, không kẻ khung.
 
 ### 5.4. Trung thực với số liệu
 
@@ -482,22 +476,24 @@ Báo cáo có thì ghi cạnh số liệu. **Không có thì ghi vào báo cáo 
 
 **Nguyên tắc:** công thức có mặt để giải thích phương pháp, không để tạo cảm giác phức tạp. Người xem phải hiểu nó *làm gì* trước khi đọc từng ký hiệu. Slide chỉ có công thức và một câu là **chưa xong**.
 
-### 6.1. Một trang công thức đủ gồm năm phần
+### 6.1. Một trang công thức gồm những gì
+
+Trang công thức có **công thức rất lớn** (tới 84pt) và đường nối dẫn từ từng ký hiệu xuống nghĩa của nó.
 
 | Phần | Ghi ở trường | Ví dụ cách viết |
 |---|---|---|
 | 1. Công thức làm gì | `title` | "Trọng số lớp tỷ lệ nghịch với số ảnh" |
 | 2. Công thức | `math_latex` | |
 | 3. Nghĩa của **mọi** ký hiệu mới | `symbols` | `n_c`: số ảnh của lớp $c$ trong tập huấn luyện |
-| 4. Cách đọc thành lời | `bullets`: `**Cách đọc:** …` | "Lớp càng ít ảnh thì mỗi ảnh của lớp đó càng nặng trong hàm mất mát" |
-| 5. Ví dụ số nhỏ | `bullets`: `**Ví dụ:** …` | "$N = 1000$, $K = 10$: lớp có 50 ảnh nhận $w_c = 2$, lớp có 200 ảnh nhận $w_c = 0.5$" |
+| 4. Cách đọc thành lời, hoặc điều rút ra | `callout`, hoặc `bullets`: `**Cách đọc:** …` | "Lớp càng ít ảnh thì mỗi ảnh của lớp đó càng nặng trong hàm mất mát" |
+| 5. Ví dụ số nhỏ | **Slide ngay sau**, `spotlight`; ngắn thì một ý `**Ví dụ:** …` | "$N = 1000$, $K = 10$: lớp có 50 ảnh nhận $w_c = 2$, lớp có 200 ảnh nhận $w_c = 0.5$" |
 
-Có thể thêm ý thứ ba: `**Vai trò:**` (vì sao phương pháp cần bước này) hoặc `**Điều kiện:**` (khi nào công thức dùng được). Số công thức trong nguồn ghi ở `source_citation`.
+Có thể thêm ý `**Vai trò:**` (vì sao phương pháp cần bước này) hoặc `**Điều kiện:**` (khi nào công thức dùng được). Số công thức trong nguồn ghi ở `source_citation`.
 
 - **Ví dụ số** lấy từ báo cáo, hoặc tính từ công thức với số nhỏ tự đặt và ghi rõ nhãn "Ví dụ". Tự tính thì ghi phép tính trong `speaker_notes`. Không để người xem nhầm nó là kết quả thực nghiệm.
 - Mỗi slide một công thức chính, tối đa hai nếu công thức sau suy ra từ công thức trước (dùng `aligned`).
 - Ký hiệu giống hệt báo cáo và thống nhất trên cả bộ slide. Vector, ma trận in đậm nếu báo cáo in đậm.
-- Công thức trên slide sửa được trong PowerPoint. Ảnh PNG 300 DPI chỉ để dự phòng. Cỡ thấp nhất 24pt.
+- Công thức trên slide sửa được trong PowerPoint. Ảnh PNG 300 DPI chỉ để dự phòng. Cỡ thấp nhất 26pt.
 - Sau khi dựng, so công thức trên slide với công thức gốc: chỉ số trên, chỉ số dưới, dấu mũ, giới hạn tổng, dấu trừ.
 
 ### 6.2. `symbols`: giải nghĩa từng ký hiệu
@@ -506,15 +502,15 @@ Có thể thêm ý thứ ba: `**Vai trò:**` (vì sao phương pháp cần bư�
 {"section": "3. Phương pháp", "layout": "two_col", "composition": "anatomy",
  "title": "…", "math_latex": "w_c = \\frac{N}{K \\, n_c}",
  "symbols": [{"symbol": "w_c", "meaning": "trọng số của lớp $c$ trong hàm mất mát"},
-             {"symbol": "n_c", "meaning": "số ảnh của lớp $c$"}, {"symbol": "N", "meaning": "tổng số ảnh huấn luyện"},
-             {"symbol": "K", "meaning": "số lớp"}],
- "bullets": ["**Cách đọc:** …", "**Ví dụ:** …"], "source_citation": "Báo cáo, công thức (5)"}
+             {"symbol": "N", "meaning": "tổng số ảnh huấn luyện"},
+             {"symbol": "K", "meaning": "số lớp"}, {"symbol": "n_c", "meaning": "số ảnh của lớp $c$"}],
+ "callout": "Lớp càng ít ảnh thì mỗi ảnh càng nặng", "source_citation": "Báo cáo, công thức (5)"}
 ```
 
-- `symbol` là LaTeX, **không** có dấu `$`, viết giống hệt trong `math_latex` để bộ dựng tìm được và tô cùng màu.
-- **Ba mục đầu được tô màu** ở cả công thức và lời giải nghĩa. Đặt ba ký hiệu quan trọng nhất lên đầu, không xếp theo thứ tự xuất hiện.
+- `symbol` là LaTeX, **không** có dấu `$`, viết giống hệt trong `math_latex` để bộ dựng tìm được. Khác một ký tự thì có cảnh báo `no line leads to it`.
+- `symbol` có thể là **cả một cụm**: `(1-\\gamma)\\,\\boldsymbol{\\mu}` chỉ một đường nối tới cả cụm. Cụm dài thì ghi thêm `shown_as`: chữ ngắn hơn đứng trên lời giải nghĩa.
+- **Tới 4 ký hiệu thì có đường nối**, mỗi ký hiệu một màu ở cả công thức và lời giải nghĩa. Từ 5 đến 8 ký hiệu thì thành danh sách hai cột, không có đường nối. Nhiều hơn thì tách công thức.
 - `meaning` nói **nghĩa trong bài toán**, không chỉ đọc tên: "mặt nạ: 1 nếu có quan sát, 0 nếu thiếu", không viết "biến mặt nạ". Có đơn vị hoặc khoảng giá trị thì ghi. 5–14 từ.
-- `anatomy` nhận 1–7 ký hiệu, `blackboard` tối đa 6. Nhiều hơn thì tách công thức, hoặc bỏ ký hiệu người nghe đã biết.
 
 ### 6.3. `illustration`: vẽ ý tưởng khi báo cáo không có hình
 
@@ -522,23 +518,29 @@ Dùng cho khái niệm khó hình dung bằng chữ. Bộ dựng vẽ bằng kh�
 
 | `type` | Cho thấy | Trường |
 |---|---|---|
-| `distributions` | Các phân phối nằm đâu, một giá trị rơi vào đâu | `curves`: 1–4 đường `{label, mean, sd, weight, highlight}`; hoặc `panels`: tối đa 3 ô `{title, curves}`; `marker`: `{x, label}`; `unit`; `sum`: `false` để không vẽ đường tổng |
-| `exchange` | Hai, ba khối trao đổi gì với nhau | `blocks`: `{name, detail, input, output, highlight}`; `links`: `{from, to, label}` giữa hai khối cạnh nhau, đếm từ 0 |
+| `distributions` | Các phân phối nằm đâu, một giá trị rơi vào đâu | `curves`: 1–3 đường `{label, mean, sd, weight, highlight}`; hoặc `panels`: tối đa 3 ô `{title, curves}`; `marker`: `{x, label}`; `unit`; `sum: false` để không vẽ đường tổng |
+| `mixtures` | Cùng một hỗn hợp thay đổi qua các thời điểm | `columns`: 2–5 thời điểm; `rows`: 1–3 hàng `{name, weights}`, mỗi thời điểm một danh sách 1–3 trọng số |
+| `combine` | Hai ý tưởng ghép thành một | `parts`: đúng 3 phần `{name, text, sketch}` theo thứ tự A, B, kết quả; `sketch`: `mixture`, `mixtures`, `chain`, `curve`, `bars` |
+| `curves` | Hình dạng của hàm, hoặc đường qua vài điểm | `panels`: 1–3 ô `{title, function, low, high}` hoặc `{title, points: [{x, y}]}`; `function`: `sigmoid`, `tanh`, `relu`, `exp_decay`, `gaussian`, `log` |
+| `series` | Chuỗi thời gian có chỗ thiếu và phần phải dự báo | `rows`: 1–4 hàng `{name, values}` (`null` khi thiếu) hoặc `{name, missing}`; `past_label`, `future_label`: tên hai đoạn; `forecast: false` để bỏ phần dự báo |
+| `arcs` | Các giá trị ở gần góp vào một giá trị cần tính | `nodes`: 3–7 nút `{name, label, weight}`, một nút có `target: true` |
 | `grid` | Dữ liệu nào có, dữ liệu nào thiếu | `rows` 1–7 tên, `columns` 2–12 tên, `cells`: mỗi hàng một danh sách, ô thiếu ghi `null`; `legend`: `{observed, missing}` |
+| `exchange` | Hai, ba khối trao đổi gì với nhau | `blocks`: `{name, detail, input, output, highlight}`; `links`: `{from, to, label}` giữa hai khối cạnh nhau, đếm từ 0 |
 | `shift` | Cùng các nhóm, trước và sau một bước | `labels` 2–6 tên; `before`, `after`: `{label, values}` |
 | `proportion` | Một tổng thể được chia thế nào | `unit`; `parts` 2–5 phần `{label, value, highlight}` |
+| `ranges` | Dải giá trị đã thử, từ nhỏ nhất đến lớn nhất | `rows`: 1–5 hàng `{name, low, high, low_label, high_label}`; `ticks`: `{value, label}`. Tự dùng thang log khi dải trên 100 lần |
+| `circles` | So độ lớn của 2–4 đại lượng | `items`: `{name, value, label}`; **diện tích** tỉ lệ với `value` |
 
 ```json
-"illustration": {"type": "grid", "note": "Ví dụ minh họa: quan trắc trong 5 ngày",
-  "rows": ["Nhiệt độ", "Độ ẩm"], "columns": ["Ngày 1", "Ngày 2", "Ngày 3"],
-  "cells": [["28°C", null, "31°C"], ["80%", "84%", null]],
-  "legend": {"observed": "Có quan sát", "missing": "Bị thiếu"}}
+"illustration": {"type": "series", "note": "Minh họa, không phải số đo",
+  "rows": [{"name": "Nhiệt độ", "missing": [4, 9]}, {"name": "Độ ẩm", "values": [80, null, 84, 82]}],
+  "past_label": "Quá khứ, có chỗ thiếu", "future_label": "Cần dự báo"}
 ```
 
-- **`note` bắt buộc khi số là ví dụ:** ghi "Ví dụ minh họa: …". Số thật thì lấy từ báo cáo và ghi `source_citation`.
-- Chỉ dùng khi hình **trả lời được câu "nó hoạt động thế nào?"**. Không dùng để lấp chỗ trống. Tối đa khoảng 1 trên 4 slide chính.
+- **`note` bắt buộc khi hình không phải số thật:** ghi "Ví dụ minh họa: …". Số thật thì lấy từ báo cáo và ghi `source_citation`.
+- Chỉ dùng khi hình **trả lời được câu "nó hoạt động thế nào?"**. Không dùng để lấp chỗ trống.
 - Hình của báo cáo đã rõ thì dùng hình của báo cáo.
-- `exchange`, `shift`, `proportion` là hình ngang: hợp với `full` và `bento`. `distributions`, `grid` hợp với `margin` và `bento`.
+- Trên bìa, `illustration` là hình trang trí. Dùng được mọi loại ở trên và thêm `waves` (các đường cong mềm), `lines` (các đường dốc xuống). Không ghi thì bộ dựng vẽ họa tiết hình học.
 
 ### 6.4. `marks`: đánh số lên hình
 
@@ -568,7 +570,7 @@ Hình nhiều phần thì đánh số để lời giải thích chỉ đúng ch�
 
 | Lỗi | Sửa |
 |---|---|
-| Công thức và một câu "Đây là công thức cập nhật trọng số" | Đủ năm phần ở 6.1 |
+| Công thức và một câu "Đây là công thức cập nhật trọng số" | Đủ các phần ở 6.1 |
 | Ký hiệu nhồi vào một ý: "$N$: số ảnh; $K$: số lớp; $n_c$: …" | Mỗi ký hiệu một mục trong `symbols` |
 | `meaning`: "tham số gamma" | "hệ số cân bằng giữa phần động và phần tĩnh, từ 0 đến 1" |
 | Bốn slide công thức liền nhau | Giữ công thức cần để hiểu điểm mới, còn lại vào phụ lục |
@@ -631,7 +633,7 @@ Cột "Bố cục" dùng mã ở 4.2; `composition` cho từng slide xem file ki
 | **Câu hỏi nghiên cứu** | 1–3 câu hỏi có đánh số, trả lời được bằng bằng chứng | Mỗi câu ghi đo bằng độ đo nào, trên dữ liệu nào |
 | **Ý tưởng, thành phần** | Tên từng thành phần và việc nó làm | Đầu vào, đầu ra của từng thành phần; vì sao cần kết hợp |
 | **Tổng quan phương pháp** | Chuỗi bước có đầu vào, đầu ra; phần mới đặt `highlight` | Mỗi bước một `detail` 6–14 từ: nhận gì, làm gì, đưa ra gì |
-| **Công thức** | Năm phần ở mục 6.1 | Vai trò trong phương pháp, khi nào công thức không dùng được |
+| **Công thức** | Các phần ở mục 6.1, và một slide ví dụ thay số ngay sau | Vai trò trong phương pháp, khi nào công thức không dùng được |
 | **Thiết lập thực nghiệm** | Dữ liệu và quy mô, cách chia, độ đo, mô hình so sánh | Tỉ lệ thiếu, cấu hình ảnh hưởng kết quả, số lần chạy |
 | **Kết quả chính** | Tiêu đề là kết luận kèm phạm vi; bằng chứng; **Giải thích** hoặc **Hàm ý** | Mức chênh so với mốc, điều kiện đo, trường hợp ngoại lệ |
 | **So sánh, bóc tách** | Đủ mô hình so sánh, gồm trường hợp hòa và thua | Thành phần nào tạo ra khác biệt, bao nhiêu |
@@ -658,14 +660,14 @@ Cột "Bố cục" dùng mã ở 4.2; `composition` cho từng slide xem file ki
 | Giữ cố định trên cả bộ | Được thay đổi theo nội dung |
 |---|---|
 | Vị trí tên phần, tiêu đề | `layout` và `composition` |
-| Font, cỡ chữ theo vai trò, bảng màu, nghĩa của màu nhấn | Khối nào là khối đậm |
-| Kiểu bảng, kiểu biểu đồ, kiểu khối trong sơ đồ | Loại bằng chứng: hình, bảng, công thức, số lớn, hình minh họa |
+| Font, cỡ chữ theo vai trò, bảng màu, nghĩa của màu nhấn | Màu nền của trang (`tone`) |
+| Kiểu bảng, kiểu biểu đồ, kiểu bước trong sơ đồ | Loại bằng chứng: hình, bảng, công thức, số lớn, hình minh họa |
 | Tên, ký hiệu, màu của từng đối tượng | Mức dày hay thoáng |
 
 Nhịp của bố cục: mục 4.5. Thêm hai điều:
 
-- Slide chỉ có chữ tối đa **1/3** số slide chính, và không đứng liền nhau.
-- Slide mang kết quả quan trọng nhất phải có điểm nhấn mạnh nhất: `spotlight`, hoặc `bento` với con số ở ô đậm lớn.
+- Slide chỉ có chữ không đứng liền nhau.
+- Slide mang kết quả quan trọng nhất phải có điểm nhấn mạnh nhất: `metrics` khi là con số, `spotlight` khi là bảng hoặc biểu đồ.
 
 **Lỗi cần tránh:** mỗi biểu đồ một kiểu; đổi màu của cùng một đối tượng; thêm biểu tượng, ảnh minh họa chung chung.
 

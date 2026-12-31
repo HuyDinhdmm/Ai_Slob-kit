@@ -26,7 +26,10 @@
       "source_citation": "Hoffmann và cộng sự [1], tóm tắt, mục 3.4 và 5",
       "speaker_notes": "[Nói] Theo các tác giả, những mô hình lớn lúc đó được huấn luyện với ít dữ liệu hơn mức tối ưu.\n[Thời gian] 1:30\n[Nguồn số liệu]\n400 | số mô hình đã huấn luyện, bài ghi \"over 400\" | chỉ trích dẫn | [1], tóm tắt",
       "index": 2,
-      "composition": "ledger"
+      "side_notes": [
+        "**Đại lượng:** Ngân sách tính toán đo bằng số FLOPs",
+        "**Kiểm chứng:** Mô hình Chinchilla, 70 tỷ tham số"
+      ]
     },
     {
       "section": "1. Giới thiệu",
@@ -80,8 +83,7 @@
       ],
       "source_citation": "Hoffmann và cộng sự [1], Table 1 và mục 5",
       "speaker_notes": "[Nói] Nhìn cột phải: năm mô hình đầu đều quanh 300 tỷ token. Hàng cuối là mô hình của bài này.\n[Thời gian] 1:30\n[Nguồn số liệu]\n1,400 tỷ | token huấn luyện Chinchilla | đổi đơn vị từ \"1.4 Trillion\" | [1], Table 1",
-      "index": 3,
-      "composition": "margin"
+      "index": 3
     },
     {
       "section": "2. Phương pháp",
@@ -113,8 +115,7 @@
       "source_citation": "Hoffmann và cộng sự [1], mục 3 và 4",
       "evidence_state": "OBSERVED",
       "speaker_notes": "[Nói] Các tác giả dự đoán trước, sau đó mới huấn luyện mô hình lớn để kiểm chứng.\n[Thời gian] 1:30\n[Nguồn số liệu]\n40 đến 70 tỷ | khoảng dự đoán | chỉ trích dẫn | [1], mục 4",
-      "index": 4,
-      "composition": "full"
+      "index": 4
     },
     {
       "section": "2. Phương pháp",
@@ -128,7 +129,7 @@
       "source_citation": "Hoffmann và cộng sự [1], công thức (2)",
       "speaker_notes": "[Nói] Tăng N hay tăng D đều giảm loss. Câu hỏi là chia ngân sách cho bên nào.\n[Thời gian] 2:00",
       "index": 5,
-      "composition": "blackboard",
+      "composition": "anatomy",
       "symbols": [
         {
           "symbol": "E",
@@ -187,8 +188,7 @@
       ],
       "source_citation": "Hoffmann và cộng sự [1], mục 2 và Table 2",
       "speaker_notes": "[Nói] Hàng cuối là kết luận cũ: dồn phần lớn ngân sách cho kích thước mô hình.\n[Thời gian] 1:45\n[Nguồn số liệu]\n0.73 và 0.27 | số mũ theo Kaplan và cộng sự | [2], dẫn lại trong [1], Table 2",
-      "index": 6,
-      "composition": "bento"
+      "index": 6
     },
     {
       "section": "3. Kết quả",
@@ -219,7 +219,6 @@
       "source_citation": "Hoffmann và cộng sự [1], Table 6, mục 1 và 4.2.2",
       "speaker_notes": "[Nói] Có thua ở bốn nhiệm vụ, trong đó có toán đại học và logic hình thức.\n[Thời gian] 1:45\n[Nguồn số liệu]\n67.6 | accuracy trung bình 57 nhiệm vụ, 5-shot | chỉ trích dẫn | [1], Table 6. Phần tóm tắt của bài ghi 67.5\n7.6 điểm phần trăm | hiệu tuyệt đối | [1], mục 4.2.2",
       "index": 7,
-      "composition": "spotlight",
       "callout": "Cùng ngân sách, mô hình nhỏ hơn học nhiều token hơn cho kết quả cao hơn"
     },
     {
@@ -232,12 +231,12 @@
       "source_citation": "Hoffmann và cộng sự [1], mục 5, tóm tắt và Table 6",
       "speaker_notes": "[Nói] Ba ý đầu là của bài. Ý cuối là nhận xét của người đọc, cần tự kiểm lại trước khi nói.\n[Thời gian] 1:45",
       "index": 8,
-      "composition": "versus",
       "columns": [
         {
           "title": "Đóng góp",
           "bullets": [
-            "Dự đoán được đưa ra trước rồi kiểm chứng bằng một mô hình lớn"
+            "Dự đoán được đưa ra trước rồi kiểm chứng bằng một mô hình lớn",
+            "Ba cách ước lượng cho số mũ gần nhau, từ 0.46 đến 0.54"
           ]
         },
         {
@@ -261,7 +260,9 @@
       "source_citation": "Hoffmann và cộng sự [1], mục 5",
       "speaker_notes": "[Nói] Hai câu hỏi thảo luận đều bắt nguồn từ phần hạn chế và hướng tiếp theo của bài.\n[Thời gian] 1:15",
       "index": 9,
-      "composition": "ledger"
+      "side_notes": [
+        "**Nhận xét:** Hai câu thảo luận xuất phát từ phần hạn chế và hướng tiếp theo của bài"
+      ]
     },
     {
       "section": "Tài liệu tham khảo",

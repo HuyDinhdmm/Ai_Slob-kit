@@ -63,6 +63,8 @@ forbidden:
   - "top_edge_color_bar"
   - "two_tone_title_underline"
   - "gray_box_bullet_soup"
+  - "full_height_empty_box"
+  - "empty_quadrant_matrix"
   - "nested_frames"
   - "fake_table"
   - "chart_outer_box"

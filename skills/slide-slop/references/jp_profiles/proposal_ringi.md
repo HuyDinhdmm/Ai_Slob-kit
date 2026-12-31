@@ -20,12 +20,12 @@
 ## 2. Luồng Slide Chuẩn (`11–12` trang + Phụ lục)
 
 1. **表紙 (`cover`):** Tiêu đề rõ mục đích + ngày `YYYY年MM月DD日` + đơn vị/người lập + `決裁期限` *(nếu Ringi)* hoặc `〇〇御中` *(nếu gửi khách)* + nhãn bảo mật (`社外秘`/`機密`). Ẩn `Page 1/N` và `出典`.
-2. **目次 (`toc`):** Bắt buộc nếu `≥ 11` trang (dưới `10` trang bỏ qua).
+2. **目次 (`toc`):** Bắt buộc khi `≥ 10` trang (`< 10` trang bỏ qua), thứ tự mục khớp 100% thứ tự trang thân bài.
 3. **結論・決裁要旨 (`summary_horensou` — ĐẢO TẦNG):**
    - *Tầng trên (`50–60%` Body):* `件名・起案日・要旨` (1–2 câu nêu thẳng xin duyệt việc gì, tổng tiền bao nhiêu, lợi ích gì) + khung **4 yếu tố ngân sách**.
    - *Tầng dưới (`35–40%` Body):* **1 bảng ngang căn cứ** (`16–20pt`). **Cấm** đặt thẻ KPI khổng lồ (`≥ 28pt`) ở đầu trang trình duyệt.
-4. **現状課題 (`current_issues`):** Nỗi đau định lượng có số liệu gốc (vd. `調査平均24分/件`) + tổn thất quy đổi giờ công/chi phí.
-5. **提案内容・対象範囲 (`as_is_to_be`):** 2 cột song song `現行（As-Is）` → `提案（To-Be）` khóa 3 đường thẳng hàng + ghi rõ `対象範囲 / 対象外`.
+4. **現状課題 (`bullets` / `table_chart`):** Nỗi đau định lượng có số liệu gốc (vd. `調査平均24分/件`) + tổn thất quy đổi giờ công/chi phí.
+5. **提案内容・対象範囲:** Làm rõ sự thay đổi từ hiện trạng sang đề xuất + bảng/khối **`対象範囲 / 対象外`** (dùng `table`, `chevron_flow`, hoặc `as_is_to_be` nếu thật sự có đối chiếu 1–1).
 6. **代替案比較 (`alternatives_matrix`):** Bảng so sánh **bắt buộc có phương án `現状維持` (không làm gì)** + tối thiểu 2 phương án ứng viên; dùng `◎ / ○ / △ / ×` kèm `凡例` + tô nền nhẹ dòng đề xuất; **bắt buộc hiển thị `現行比` cho mọi chiều** (kể cả phần chi phí tăng thêm, cấm cherry-picking).
 7. **予算・費用内訳 (`budget_4elem`):** Đủ **4 yếu tố bắt buộc**:
    - **Tổng thực chi đúng kỳ hạn** (nêu rõ tính tròn tháng hay `日割り` nếu Pilot < 1 tháng),

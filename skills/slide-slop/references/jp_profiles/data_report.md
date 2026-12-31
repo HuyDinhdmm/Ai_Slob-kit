@@ -16,15 +16,15 @@
 
 ## 2. Luồng Slide Chuẩn (`8–20` trang)
 
-1. **表紙 (`cover`):** Tiêu đề báo cáo + `基準日（YYYY年MM月DD日時点）` + trạng thái dữ liệu (**`実績` / `暫定` / `速報`**) + đơn vị lập.
-2. **全体サマリー・論点マップ (`summary_horensou` / `toc`):** *(Bắt buộc khi `≥ 11` trang)* tối đa 8 dòng kết luận chính kèm số trang dẫn chiếu (`→ P.4`, `→ P.7`) + thẻ chủ đề nhất quán ở góc trên phải từng trang nội dung.
+1. **表紙 (`cover`):** Tiêu đề báo cáo + `基準日（YYYY年MM月DD日時点）` + trạng thái dữ liệu (**`実績` / `暫定` / `速報`**) + đơn vị lập. Ẩn `Page 1/N` và `出典`.
+2. **全体サマリー・論点マップ (`summary_horensou` / `toc`):** *(Bắt buộc khi `≥ 10` trang; `< 10` trang bỏ qua mục lục)* tối đa 8 dòng kết luận chính kèm số trang dẫn chiếu (`→ P.4`, `→ P.7`) + thứ tự khớp 100% trang thân bài.
 3. **調査範囲・測定条件 (`profile_table`):** Bảng khóa chặt điều kiện đo: giai đoạn (`対象期間`), cỡ mẫu (**`n=...`**), đối tượng (`対象`), tiêu chí loại trừ (`除外条件`), định nghĩa chỉ số (`指標定義`).
 4. **主要分析スライド（1チャート＝1スライド＋So What） (`table_chart`):**
    - *Cột Trái (`55–60%`):* 1 biểu đồ duy nhất (chọn đúng loại: 100% thanh chồng cho `構成比`, cột ngang giảm dần cho `項目比較`, cột dọc/đường cho `時系列`, Waterfall cho `積み上げ`, trục `0–100%` cho tỷ lệ có trần).
    - *Cột Phải (`38–42%`):* `So What` (Ý nghĩa nghiệp vụ + Hành động gợi ý) khóa thẳng hàng 3 đường chuẩn (`y_title`, cạnh trên, `y_bottom`).
    - *Chuẩn đồ thị:* tiêu đề trục 1 dòng phía trên (`指標名・単位・期間`), trục Y tiếng Nhật **nằm ngang ở đỉnh**, **`凡例` góc trên phải**, số liệu gắn trực tiếp lên điểm/cột, vùng vi phạm ngưỡng tô nền `6–8%`.
 5. **比較マトリクス (`alternatives_matrix`):** Dùng `◎ / ○ / △ / ×` kèm `凡例`; **bắt buộc đưa cả trục mà phương án khác/đối thủ mạnh hơn** để đảm bảo tính khách quan.
-6. **要因分解・現行比 (`waterfall` / `table_chart`):** Phân rã nguyên nhân (Waterfall cộng dồn khớp tổng) + so sánh `現行比` đầy đủ mọi chiều.
+6. **要因分解・現行比 (`chart` / `table_chart`):** Phân rã nguyên nhân (Waterfall cộng dồn khớp tổng) + so sánh `現行比` đầy đủ mọi chiều.
 7. **提言・ネクストアクション (`action_plan`):** Khuyến nghị gắn ngưỡng số cụ thể, mức ưu tiên, người phụ trách và hạn kiểm chứng.
 8. **参考資料 (`appendix_divider` → `appendix`):** Bảng số thô chưa làm tròn, công thức toán xuất PNG `300 DPI` (0 raw LaTeX), ghi chú nguồn trích dẫn đầy đủ (`出典`).
 

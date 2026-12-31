@@ -115,6 +115,35 @@ FILE_PATH_SLOP_RE = re.compile(
 )
 SYNTHETIC_FIXTURE_SOURCE_RE = re.compile(r"fixture_evidence\.csv\s*\(dữ liệu mô phỏng\)", re.IGNORECASE)
 
+# Meaningless self-referential filler citations (e.g. "※ 会社紹介資料に基づく" on a company intro deck)
+SELF_REF_CITATION_RE = re.compile(
+    r"(?:※\s*(?:会社紹介資料|入力資料|提供資料|本資料|添付資料|元資料)(?:に基づく|より作成|記載値|の[^\n]{0,16}(?:より作成|を記載)))"
+    r"|(?:(?:出典|出所)\s*[:：]\s*[^\n]{0,24}(?:会社紹介資料|入力資料|提供資料|本資料|添付資料)\s*$)"
+    r"|(?i:(?:nguồn|source)\s*[:：]\s*(?:tài liệu đầu vào|file đầu vào|file word|bản gốc đầu vào|input document|provided document)\s*$)",
+    re.MULTILINE,
+)
+
+NON_METRIC_TOKEN_RE = re.compile(
+    r"\bISO(?:/IEC)?\s*\d{3,5}(?:/\d{3,5})?\b"
+    r"|\b(?:19|20)\d{2}\s*年\b"
+    r"|\b\d{1,3}-\d{1,3}-\d{1,3}(?:\s*\d{1,2}F)?\b"
+    r"|#\d{1,3}-\d{1,3}\b"
+    r"|\b\d{1,2}F\b"
+    r"|\b(?:Building|Tower|Floor|Room|Suite)\s*[A-Za-z]?\d{1,3}\b"
+    r"|\bWeb\s*3\b",
+    re.IGNORECASE,
+)
+CLOSING_OR_TOC_TITLE_RE = re.compile(
+    r"(?i)(?:ご清聴ありがとうございました|ありがとうございました|お問い合わせ|目次|agenda|table\s+of\s+contents|mục\s+lục|thank\s+you|cảm\s+ơn)"
+)
+VI_DIACRITIC_NAME_RE = re.compile(
+    r"(?:CEO|代表者?|代表取締役|CTO|COO|CFO|PM|講師|登壇者)\s*[:：]?\s*([A-ZÀ-Ỹ][a-zà-ỹđ]+(?:\s+[A-ZÀ-Ỹ][a-zà-ỹđ]+){1,3})"
+)
+VI_DIACRITIC_WORD_RE = re.compile(
+    r"[A-Za-zÀ-ỹđĐ]*[ĂăĐđƠơƯưẠ-ỹàáâãèéêìíòóôõùúýÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝ][A-Za-zÀ-ỹđĐ]*"
+)
+KATAKANA_RE = re.compile(r"[\u30A0-\u30FF]{2,}")
+
 DATE_TOKEN_RE = re.compile(
     r"\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b"
     r"|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b"
@@ -608,6 +637,58 @@ def _check_banned_copy(
                 extra={"observed": path_hits[0], "matched_file_paths": path_hits, "file_path_slop": True},
             ))
 
+    # Meaningless self-referential filler citations (e.g. "※ 会社紹介資料に基づく")
+    m_self_ref = SELF_REF_CITATION_RE.search(text)
+    if m_self_ref:
+        findings.append(_make_finding(
+            rule_id="SLIDE-COPY-06",
+            category="copy",
+            severity="WARNING",
+            layer="script",
+            location=location,
+            message="Chú thích nguồn tự quy chiếu vô nghĩa (filler citation).",
+            evidence=m_self_ref.group(0).strip(),
+            suggested_fix=(
+                "Xóa chú thích tự quy chiếu vô nghĩa khỏi trang mô tả/địa chỉ/cảm ơn; "
+                "chỉ giữ nguồn ngoài thật hoặc mốc chốt số liệu (vd. '※2026年12月末時点・自社集計') trên trang KPI/biểu đồ."
+            ),
+            extra={"observed": m_self_ref.group(0).strip(), "self_ref_citation": True},
+        ))
+
+    # Foreign person name (e.g. Vietnamese name after CEO/代表者) missing Katakana reading on Japanese slides
+    if style.get("output_language") == "ja" and CJK_RE.search(text):
+        found_name_err = False
+        for ln in text.splitlines():
+            m_name = VI_DIACRITIC_NAME_RE.search(ln)
+            if m_name and not KATAKANA_RE.search(ln):
+                findings.append(_make_finding(
+                    rule_id="SLIDE-COPY-06",
+                    category="copy",
+                    severity="WARNING",
+                    layer="script",
+                    location=location,
+                    message="Tên người nước ngoài trên slide tiếng Nhật thiếu phiên âm Katakana.",
+                    evidence=m_name.group(0).strip(),
+                    suggested_fix="Bổ sung phiên âm Katakana cạnh tên người đại diện/nhân sự (vd. 'レ・ヴァン・ホアン（CEO）').",
+                    extra={"observed": m_name.group(0).strip(), "missing_katakana_name": True},
+                ))
+                found_name_err = True
+                break
+        if not found_name_err:
+            vi_words = [m.group(0) for m in VI_DIACRITIC_WORD_RE.finditer(text)]
+            if len(vi_words) >= 2:
+                findings.append(_make_finding(
+                    rule_id="SLIDE-COPY-06",
+                    category="copy",
+                    severity="WARNING",
+                    layer="script",
+                    location=location,
+                    message="Lẫn tiếng Việt có dấu trên slide tiếng Nhật.",
+                    evidence=", ".join(vi_words[:6]),
+                    suggested_fix="Chuyển địa chỉ ngoài Nhật Bản sang tiếng Anh không dấu (vd. 'Bac Ha C14 Building, To Huu, Dai Mo, Hanoi') hoặc tiếng Nhật; tên người ghi Katakana.",
+                    extra={"observed": ", ".join(vi_words[:6]), "mixed_vi_on_ja_slide": True},
+                ))
+
     return findings
 
 
@@ -615,16 +696,16 @@ def _has_quantitative_metric(text: str) -> bool:
     """Return True if body text contains quantitative data/metrics requiring citation."""
     if not text or PAGE_NUMBER_RE.match(text):
         return False
-    cleaned = DATE_TOKEN_RE.sub("", text)
+    cleaned = NON_METRIC_TOKEN_RE.sub("", DATE_TOKEN_RE.sub("", text))
     # Ignore pure step index badges like "01" / "1." / "Step 1"
     if re.fullmatch(r"\s*(?:step|bước|phase|stage|part|slide|section|appendix|付録)?\s*#?\d{1,2}[.)]?\s*", cleaned, re.IGNORECASE):
         return False
     # Quantitative patterns: number with % / unit, currency, decimals, or label: number
     if re.search(r"\d+(?:\.\d+)?\s*[%％]", cleaned):
         return True
-    if re.search(r"(?:[$€£¥₫]\s*\d|\d[\d,.]*\s*(?:cases?|users?|ms|s|sec|gb|mb|tb|kb|x|pts?|pp|usd|vnd|jpy|k|m|b|円|万円|億円|名|人|件|社|台|%|％)\b)", cleaned, re.IGNORECASE):
+    if re.search(r"(?:[$€£¥₫]\s*\d|\d[\d,.]*\+?\s*(?:cases?|users?|ms|sec|gb|mb|tb|kb|pts?|pp|usd|vnd|jpy|円|万円|億円|万|億|名|人|件|社|台|%|％)(?:\b|(?=\s|$|[、。・)）])))", cleaned, re.IGNORECASE):
         return True
-    if re.search(r"[:：=]\s*[+-]?\d[\d,.]*", cleaned):
+    if re.search(r"(?:score|rate|ratio|latency|recall|precision|f1|roi|cost|revenue|profit|tỷ\s*lệ|điểm|chi\s*phí|doanh\s*thu|割合|率|売上|費用|人数|件数)\s*[:：=]\s*[+-]?\d[\d,.]*", cleaned, re.IGNORECASE):
         return True
     if re.search(r"\b\d+\.\d+\b", cleaned):
         return True
@@ -770,6 +851,8 @@ def check_pptx(
         slide_all_texts: list[str] = []
         slide_shape_names: list[str] = []
         body_shape_entries: list[tuple[str, str]] = []
+        body_text_boxes: list[tuple[str, float, float, float, float, str]] = []
+        container_boxes: list[tuple[str, float, float, float, float, str]] = []
         slide_has_data = False
         slide_has_table_or_chart = False
         first_data_shape_name: str | None = None
@@ -874,9 +957,24 @@ def check_pptx(
                 slide_shape_names.append(sname)
 
             is_chrome = _is_chrome_shape(shape, slide_h_in, shape_text)
+            if shape.left is not None and shape.width is not None and shape.top is not None and shape.height is not None:
+                l_in = shape.left / EMU_PER_INCH
+                t_in = shape.top / EMU_PER_INCH
+                w_in_sh = shape.width / EMU_PER_INCH
+                h_in_sh = shape.height / EMU_PER_INCH
+                if (
+                    getattr(shape, "shape_type", None) == 1
+                    and w_in_sh >= 2.2
+                    and h_in_sh >= 1.2
+                    and not (w_in_sh >= slide_w_in * 0.92 and h_in_sh >= slide_h_in * 0.92)
+                ):
+                    container_boxes.append((sname, l_in, t_in, l_in + w_in_sh, t_in + h_in_sh, shape_text))
+                if shape_text and not is_chrome and not shape.has_table and getattr(shape, "shape_type", None) == 17:
+                    body_text_boxes.append((sname, l_in, t_in, l_in + w_in_sh, t_in + h_in_sh, shape_text))
+
             if shape_text and not is_chrome:
                 body_shape_entries.append((sname, shape_text))
-                if shape.has_table and re.search(r"\d", shape_text):
+                if shape.has_table and _has_quantitative_metric(shape_text):
                     slide_has_data = True
                     slide_has_table_or_chart = True
                     first_data_shape_name = first_data_shape_name or sname
@@ -969,9 +1067,85 @@ def check_pptx(
                     },
                 ))
 
+        # --- SLIDE-VIS-03: giant empty boxes & empty 2x2 matrix quadrants ---
+        check_empty_boxes = bool(forbidden & {"full_height_empty_box", "gray_box_bullet_soup"})
+        if check_empty_boxes and container_boxes:
+            for cname, cl, ct, cr, cb, ctxt in container_boxes:
+                cw, ch = cr - cl, cb - ct
+                if cw >= 3.6 and ch >= 3.6:
+                    inner_texts = [ctxt] if ctxt else []
+                    for _, bl, bt, br, bb, btxt in body_text_boxes:
+                        cx_mid = (bl + br) / 2.0
+                        cy_mid = (bt + bb) / 2.0
+                        if cl - 0.05 <= cx_mid <= cr + 0.05 and ct - 0.05 <= cy_mid <= cb + 0.05:
+                            inner_texts.append(btxt)
+                    joined_inner = "\n".join(t for t in inner_texts if t.strip())
+                    non_empty_lines = [ln for ln in joined_inner.splitlines() if ln.strip()]
+                    if 1 <= len(non_empty_lines) <= 3 and len(joined_inner) <= 130:
+                        findings.append(_make_finding(
+                            rule_id="SLIDE-VIS-03",
+                            category="visual",
+                            severity="WARNING",
+                            layer="script",
+                            location=f"slide {s_idx} / {cname}",
+                            message="Hộp khung quá lớn so với lượng chữ bên trong (full-height empty box).",
+                            evidence=f"Khung {cw:.2f}×{ch:.2f} in nhưng chỉ chứa {len(non_empty_lines)} dòng ({len(joined_inner)} ký tự).",
+                            suggested_fix="Bỏ hộp bọc (dùng bố cục mở phân tách bằng khoảng thở/đường kẻ mảnh) hoặc co chiều cao khung vừa khít nội dung.",
+                        ))
+
+        if len(container_boxes) >= 4:
+            quad_candidates = [b for b in container_boxes if 2.8 <= (b[3] - b[1]) <= 6.2 and 1.3 <= (b[4] - b[2]) <= 3.2]
+            if len(quad_candidates) == 4:
+                ws = [b[3] - b[1] for b in quad_candidates]
+                hs = [b[4] - b[2] for b in quad_candidates]
+                if (max(ws) - min(ws)) <= 0.35 and (max(hs) - min(hs)) <= 0.35:
+                    empty_quads = []
+                    for cname, cl, ct, cr, cb, ctxt in quad_candidates:
+                        has_any_txt = bool(ctxt.strip())
+                        if not has_any_txt:
+                            for _, bl, bt, br, bb, btxt in body_text_boxes:
+                                if btxt.strip() and cl - 0.05 <= (bl + br) / 2.0 <= cr + 0.05 and ct - 0.05 <= (bt + bb) / 2.0 <= cb + 0.05:
+                                    has_any_txt = True
+                                    break
+                        if not has_any_txt:
+                            empty_quads.append(cname)
+                    if empty_quads:
+                        findings.append(_make_finding(
+                            rule_id="SLIDE-VIS-03",
+                            category="visual",
+                            severity="WARNING",
+                            layer="script",
+                            location=f"slide {s_idx} / {empty_quads[0]}",
+                            message=f"Ma trận 2×2 có {len(empty_quads)} ô bị bỏ trống hoàn toàn.",
+                            evidence=f"Phát hiện 4 ô ma trận bằng nhau nhưng {len(empty_quads)} ô không có nội dung ({', '.join(empty_quads)}).",
+                            suggested_fix="Chuyển sang bảng so sánh native (◎/○/△/×) nếu chỉ có 2–3 phương án, hoặc bổ sung dữ liệu thật cho đủ 4 góc.",
+                        ))
+
+        # --- SLIDE-OVER-08: blank body detector (non-cover, non-closing, non-divider content slide with 0 body content) ---
+        is_closing_or_toc = any(CLOSING_OR_TOC_TITLE_RE.search(t) for t in slide_all_texts[:2]) and not slide_has_table_or_chart
+        is_divider_like = (
+            len(slide_all_texts) <= 4
+            and any(re.fullmatch(r"\s*(?:0?\d|APPENDIX|参考資料|付録)\s*", t.strip(), re.IGNORECASE) for t in slide_all_texts)
+        )
+        has_any_picture = any(getattr(sh, "shape_type", None) == 13 for sh in _iter_shapes_recursive(slide.shapes))
+        if s_idx > 1 and not is_closing_or_toc and not is_divider_like and not slide_has_table_or_chart and not has_any_picture:
+            # Check if body has effectively no real content (empty or only 2 default column headers with 0 text underneath)
+            meaningful_body = [txt for _, txt in body_shape_entries if len(txt.strip()) >= 8]
+            if not body_shape_entries or (len(body_shape_entries) <= 2 and not meaningful_body):
+                findings.append(_make_finding(
+                    rule_id="SLIDE-OVER-08",
+                    category="layout",
+                    severity="WARNING",
+                    layer="script",
+                    location=f"slide {s_idx}",
+                    message="Slide nội dung bị trống phần thân (blank body — dữ liệu không được render).",
+                    evidence=f"Chỉ tìm thấy {len(body_shape_entries)} khối chữ ngắn trong vùng body, không có bảng/biểu đồ/ảnh.",
+                    suggested_fix="Kiểm tra lại schema slide_spec.json (table/chart/columns/bullets) và render lại slide để đảm bảo nội dung hiển thị đầy đủ.",
+                ))
+
         # --- SLIDE-CITE-07: missing source citation ---
         is_cover_skip = s_idx == 1 and hide_cite_cover and not slide_has_table_or_chart
-        if require_citation and slide_has_data and not is_cover_skip:
+        if require_citation and slide_has_data and not is_cover_skip and not is_closing_or_toc:
             if not _slide_has_citation(slide_all_texts, slide_shape_names):
                 cite_loc = f"slide {s_idx} / {first_data_shape_name}" if first_data_shape_name else f"slide {s_idx}"
                 findings.append(_make_finding(

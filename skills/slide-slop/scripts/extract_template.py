@@ -951,7 +951,53 @@ def _extract_pdf(input_path: Path, mode: str, out_dir: Path) -> dict[str, Any]:
             backgrounds["divider_text_w_in"] = div_w
             safe_zones["divider"] = [0.85, 2.00, div_w, 3.60]
             safe_zones["closing"] = [0.85, 2.00, div_w, 3.60]
-    elif effective_mode in ("exact", "hybrid"):
+    cover_image_path: str | None = None
+    logo_path: str | None = None
+    if effective_mode in ("exact", "hybrid") and not is_flattened:
+        # Composite/multi-image PDF cover (no single >=78% full-bleed BG): extract hero cover photo + brand logo
+        p0 = doc[0]
+        p0_w, p0_h = max(1.0, float(p0.rect.width)), max(1.0, float(p0.rect.height))
+        p0_area = p0_w * p0_h
+        best_hero: tuple[float, int] | None = None
+        best_logo: tuple[float, int] | None = None
+        for im_info in p0.get_images(full=True):
+            xref, _, px_w, px_h = im_info[0], im_info[1], int(im_info[2] or 0), int(im_info[3] or 0)
+            try:
+                rects = p0.get_image_rects(xref)
+            except Exception:
+                rects = []
+            for rc in rects:
+                rw, rh = abs(float(rc.width)), abs(float(rc.height))
+                cov = (rw * rh) / p0_area
+                aspect_im = rw / max(1.0, rh)
+                if not cover_hash and px_w >= 600 and px_h >= 350 and 0.12 <= cov < 0.78 and 0.55 <= aspect_im <= 2.4:
+                    score = cov * (px_w * px_h / 1_000_000.0)
+                    if best_hero is None or score > best_hero[0]:
+                        best_hero = (score, xref)
+                in_chrome_y = (rc.y0 <= p0_h * 0.16) or (rc.y1 >= p0_h * 0.82)
+                if in_chrome_y and 0.005 <= cov <= 0.12 and aspect_im >= 2.2 and px_w >= 200:
+                    logo_score = px_w * (1.5 if rc.y0 <= p0_h * 0.16 else 1.0)
+                    if best_logo is None or logo_score > best_logo[0]:
+                        best_logo = (logo_score, xref)
+
+        if best_hero is not None:
+            base = doc.extract_image(best_hero[1])
+            hp = out_dir / f"cover_hero.{base['ext']}"
+            hp.write_bytes(base["image"])
+            try:
+                cover_image_path = hp.resolve().relative_to(Path.cwd().resolve()).as_posix()
+            except ValueError:
+                cover_image_path = str(hp)
+        if best_logo is not None:
+            base = doc.extract_image(best_logo[1])
+            lp = out_dir / f"brand_logo.{base['ext']}"
+            lp.write_bytes(base["image"])
+            try:
+                logo_path = lp.resolve().relative_to(Path.cwd().resolve()).as_posix()
+            except ValueError:
+                logo_path = str(lp)
+
+    if effective_mode in ("exact", "hybrid") and not backgrounds and not cover_image_path and not logo_path:
         effective_mode = "tokens_only"
         warnings.append("PDF contained no clean full-bleed background streams -> fell back to 'tokens_only' (palette tokens only).")
 
@@ -970,6 +1016,8 @@ def _extract_pdf(input_path: Path, mode: str, out_dir: Path) -> dict[str, Any]:
         "font_hints": {},
         "template_pptx": None,
         "backgrounds": backgrounds if effective_mode in ("exact", "hybrid") else {},
+        "cover_image": cover_image_path,
+        "logo_path": logo_path,
         "safe_zones": safe_zones,
     }
 
@@ -1069,6 +1117,10 @@ def inject_profile_into_spec(spec: dict[str, Any], profile: dict[str, Any], prof
             brand["backgrounds"] = dict(profile["backgrounds"])
             if brand["backgrounds"].get("hide_auto_footer"):
                 brand.setdefault("logo_position", "hidden")
+        if profile.get("cover_image") and not brand.get("cover_image"):
+            brand["cover_image"] = profile["cover_image"]
+        if profile.get("logo_path") and not brand.get("logo_path"):
+            brand["logo_path"] = profile["logo_path"]
 
     merged["brand"] = brand
     merged.setdefault("aspect_ratio", profile.get("aspect_ratio", "16:9"))

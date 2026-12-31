@@ -14,18 +14,18 @@
 
 ---
 
-## 2. Luồng Slide Chuẩn (`10–25` trang; `≤ 10` trang bỏ Mục lục & Trang chuyển chương)
+## 2. Cấu Trúc Nội Dung Tham Khảo (`10–25` trang; `< 10` trang bỏ Mục lục & Trang chuyển chương, `≥ 10` trang mới có Mục lục — **chọn layout theo dữ liệu thật, không ép cứng 1 khuôn**)
 
-1. **表紙 (`cover`):** Logo hãng + tên công ty + `会社説明資料` (hoặc `〇〇株式会社 御中` nếu gửi riêng) + `YYYY.MM.DD Updated` (hoặc `YYYY年MM月DD日`). Ẩn `Page 1/N` và `出典`.
-2. **目次 (`toc`):** 1 cột gọn sạch (`01 会社概要 / 02 事業内容 / 03 導入実績 / 04 組織・体制`).
-3. **MVV・代表メッセージ (`two_col`):** Mission / Vision / Value kèm ảnh chân dung thật của đại diện (có `scrim` nếu chữ đè ảnh).
-4. **会社概要 (`profile_table` — trang `std`):** Bảng 2 cột (tên pháp nhân, thành lập, vốn điều lệ, đại diện, số nhân viên, trụ sở/chi nhánh, lĩnh vực) + **`※YYYY年M月末時点`**.
-5. **沿革・成長推移 (`timeline` + `chart`):** Kết hợp các mốc lịch sử (`沿革`) với biểu đồ tăng trưởng nhân sự/doanh thu thực tế.
-6. **事業領域・バリューチェーン (`chevron_flow` / `pillars_diagram`):** Sơ đồ chuỗi giá trị hoặc các mảng kinh doanh chính + điểm khác biệt có dẫn chứng.
-7. **数字で見る当社 (`kpi_highlights`):** 3–6 chỉ số tròn/rõ nghĩa (doanh thu, số khách hàng, tỷ lệ gia hạn, số kỹ sư...) kèm `※` kỳ tính và phạm vi.
-8. **導入実績・事例 (`logo_wall` + `two_col`):** Logo khách hàng **thật** (cấm AI vẽ logo giả) + 1–3 Case Study theo khung `課題 → 施策 → 定量成果`.
+1. **表紙 (`cover`):** Logo hãng + tên công ty + `会社説明資料` (hoặc `〇〇株式会社 御中` nếu gửi riêng) + ngày lập **`YYYY年MM月DD日`**. Ẩn `Page 1/N` và `出典`.
+2. **目次 (`toc`):** *(Chỉ dùng khi `≥ 10` trang)* 1 cột gọn sạch, thứ tự mục khớp 100% thứ tự trang thân bài (vd. `01 会社概要・基本理念 / 02 事業内容 / 03 導入実績 / 04 組織・体制`).
+3. **会社概要 (`profile_table` — trang `std`):** Bảng 2 cột (tên pháp nhân, thành lập, vốn điều lệ, đại diện kèm Katakana, số nhân viên, trụ sở/chi nhánh, lĩnh vực) + **`※YYYY年M月末時点`** (chỉ ghi mốc chốt cho số liệu nhân sự/vốn).
+4. **MVV・代表メッセージ:** Mission / Vision / Value (`mvv` / `statement`) hoặc kèm ảnh chân dung thật của đại diện (có `scrim` nếu chữ đè ảnh).
+5. **沿革・成長推移 (`milestone_timeline` / `chart`):** Kết hợp các mốc lịch sử (`沿革`) với biểu đồ tăng trưởng nhân sự/doanh thu thực tế.
+6. **事業領域・バリューチェーン:** Trình bày chuỗi giá trị (`chevron_flow`), bảng danh mục dịch vụ (`table`), hoặc cấu trúc phù hợp với dữ liệu nguồn — **không** ép mọi nhóm ý thành 3 cột `pillars_diagram`.
+7. **数字で見る当社 (`kpi_highlights`):** 3–4 chỉ số tròn/rõ nghĩa (doanh thu, số khách hàng, tỷ lệ gia hạn, số kỹ sư...) kèm `※` kỳ tính và phạm vi.
+8. **導入実績・事例:** Logo khách hàng **thật** (cấm AI vẽ logo giả) + 1–3 Case Study theo khung `課題 → 施策 → 定量成果` (dùng bảng `table`, quy trình `chevron_flow`, hoặc bố cục mở có ảnh thật).
 9. **組織・カルチャー・制度 *(tăng tỷ trọng ở `採用ピッチ`)*:** Nhóm chế độ theo mục tiêu (`成長支援` / `柔軟な働き方` / `評価透明性`) + nêu rõ **bài toán cần người giải** thay vì mô tả "ứng viên lý tưởng" chung chung.
-10. **裏表紙 (`closing` — trang `std`):** Tối giản chỉ gồm Logo + thông tin liên hệ (`住所・URL・問い合わせ先`) + `© 正式法人名`.
+10. **裏表紙 (`closing` — trang `std`):** Tối giản chỉ gồm Logo + thông tin liên hệ (`住所・URL・問い合わせ先`) + `© 正式法人名` (**không** ghi `出典`).
 
 ---
 
@@ -36,7 +36,7 @@
 | `従業員数 約137名` không ghi thời điểm (`中途半端な数字NG`) | `従業員数 140名（※2026年12月末時点・グループ連結）` |
 | `オープンでフラット、アットホームな社風` | `全社定例で経営指標を月次開示・1on1を隔週実施（実施率96%）` |
 | Liệt kê 15 phúc lợi rời rạc (`住宅手当・書籍補助・ドリンク無料...`) | Nhóm 3 trụ: `学習投資（書籍・資格全額補助）` / `生産性環境` / `ライフステージ支援` |
-| `主体性がありコミュニケーション能力の高い方` | `現在〇〇の自動検証基盤を0→1で立ち上げるフェーズにあり、設計を牽引できる方` |
+| `主体性がありコミュニケーション能力の高い方` | `現在〇〇の自動検証基盤を0→1で立ち上げる段階にあり、設計を牽引できる方` |
 
 ---
 

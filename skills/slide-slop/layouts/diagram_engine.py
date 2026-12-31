@@ -778,27 +778,33 @@ def _render_matrix(slide, sl: dict[str, Any], c: dict[str, Any],
     q_w = (grid_w - gap) / 2.0
     q_h = (grid_h - gap) / 2.0
 
+    min_pt = float(c.get("min_pt") or 10.0)
     # Y labels
     if y_high:
-        _add_text(slide, x, grid_y, left_col, 0.50, y_high, font, 11.0, pal["accent"], bold=True, align="center", min_pt=8.0, lang=c["lang"])
+        _add_text(slide, x, grid_y, left_col, 0.50, y_high, font, max(11.0, min_pt), pal["accent"], bold=True, align="center", min_pt=min_pt, lang=c["lang"])
     if y_low:
-        _add_text(slide, x, grid_y + grid_h - 0.50, left_col, 0.50, y_low, font, 11.0, pal["muted"], bold=True, align="center", min_pt=8.0, lang=c["lang"])
+        _add_text(slide, x, grid_y + grid_h - 0.50, left_col, 0.50, y_low, font, max(11.0, min_pt), pal["muted"], bold=True, align="center", min_pt=min_pt, lang=c["lang"])
     if y_axis:
-        _add_text(slide, x, grid_y + grid_h / 2.0 - 0.34, left_col, 0.68, y_axis, font, 9.8, pal["muted"],
-                  bold=True, align="center", min_pt=7.8, lang=c["lang"])
+        _add_text(slide, x, grid_y + grid_h / 2.0 - 0.34, left_col, 0.68, y_axis, font, max(10.5, min_pt), pal["muted"],
+                  bold=True, align="center", min_pt=min_pt, lang=c["lang"])
 
     for qi in range(4):
         row, col = divmod(qi, 2)
         qx = _snap(grid_x + col * (q_w + gap))
         qy = _snap(grid_y + row * (q_h + gap))
         q = quads[qi] if qi < len(quads) and isinstance(quads[qi], dict) else {}
-        q_name = str(q.get("name") or "")
+        q_name = str(q.get("name") or "").strip()
         players = q.get("players") or ""
         if isinstance(players, list):
             players_text = " · ".join(str(p) for p in players if str(p).strip())
         else:
-            players_text = str(players)
+            players_text = str(players).strip()
         hi = bool(q.get("highlight", False))
+        is_empty = not q_name and not players_text
+        if is_empty:
+            # Leave empty quadrant clean/transparent with subtle border instead of a heavy empty gray block
+            _add_rect(slide, qx, qy, q_w, q_h, pal.get("bg") or "#FFFFFF", line_hex=pal["border"])
+            continue
         fill = pal["accent"] if hi else pal["surface"]
         border = pal["accent"] if hi else pal["border"]
         txt = _on_color(fill) if hi else pal["fg"]
@@ -806,19 +812,19 @@ def _render_matrix(slide, sl: dict[str, Any], c: dict[str, Any],
         _add_rect(slide, qx, qy, q_w, q_h, fill, line_hex=border)
         if q_name:
             _add_text(slide, qx + 0.16, qy + 0.10, q_w - 0.32, 0.40, q_name, font, 13.2, txt, bold=True,
-                      align="left", min_pt=8.5, lang=c["lang"])
+                      align="left", min_pt=min_pt, lang=c["lang"])
         if players_text:
             _add_text(slide, qx + 0.16, qy + 0.54, q_w - 0.32, max(0.30, q_h - 0.64), players_text, font, 11.2,
-                      sub, align="left", valign="top", min_pt=8.0, lang=c["lang"])
+                      sub, align="left", valign="top", min_pt=min_pt, lang=c["lang"])
 
     # X labels
     x_row_y = grid_y + grid_h + 0.10
     if x_low:
-        _add_text(slide, grid_x, x_row_y, q_w, 0.28, x_low, font, 11.0, pal["muted"], bold=True, align="left", min_pt=8.0, lang=c["lang"])
+        _add_text(slide, grid_x, x_row_y, q_w, 0.28, x_low, font, max(11.0, min_pt), pal["muted"], bold=True, align="left", min_pt=min_pt, lang=c["lang"])
     if x_high:
-        _add_text(slide, grid_x + q_w + gap, x_row_y, q_w, 0.28, x_high, font, 11.0, pal["accent"], bold=True, align="right", min_pt=8.0, lang=c["lang"])
+        _add_text(slide, grid_x + q_w + gap, x_row_y, q_w, 0.28, x_high, font, max(11.0, min_pt), pal["accent"], bold=True, align="right", min_pt=min_pt, lang=c["lang"])
     if x_axis:
-        _add_text(slide, grid_x, x_row_y + 0.28, grid_w, 0.26, x_axis, font, 9.8, pal["muted"], bold=True, align="center", min_pt=7.8, lang=c["lang"])
+        _add_text(slide, grid_x, x_row_y + 0.28, grid_w, 0.26, x_axis, font, max(10.5, min_pt), pal["muted"], bold=True, align="center", min_pt=min_pt, lang=c["lang"])
 
     if callout_y is not None:
         _draw_callout(slide, sl, c, x, callout_y, w)

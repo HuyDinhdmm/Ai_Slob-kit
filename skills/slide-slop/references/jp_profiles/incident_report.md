@@ -17,12 +17,12 @@
 
 ## 2. Luồng Slide Chuẩn (`最終報`: `6–10` trang; `第一報`: trang 1–4)
 
-1. **表紙 (`cover`):** Tên sự cố + nấc báo cáo (**`第一報` / `中間報` / `最終報`**) + mức độ nghiêm trọng (`Severity / 重要度`) + trạng thái (`対応中` / `暫定復旧` / `完全復旧`) + ngày lập `YYYY年MM月DD日`.
-2. **エグゼクティブサマリー（3行要約） (`summary_horensou`):** Đúng 3 khối ngắn gọn: **(1) 発生事象と影響範囲** → **(2) 直接原因・根本原因** → **(3) 復旧状況と再発防止の要点**.
+1. **表紙 (`cover`):** Tên sự cố + nấc báo cáo (**`第一報` / `中間報` / `最終報`**) + mức độ nghiêm trọng (`Severity / 重要度`) + trạng thái (`対応中` / `暫定復旧` / `完全復旧`) + ngày lập **`YYYY年MM月DD日`**. Ẩn `Page 1/N` và `出典`.
+2. **要約・結論（3行要約） (`summary_horensou`):** Đúng 3 khối ngắn gọn: **(1) 発生事象と影響範囲** → **(2) 直接原因・根本原因** → **(3) 復旧状況と再発防止の要点**.
 3. **基本情報・影響範囲 (`profile_table`):** Bảng khóa đủ: `発生日時` / `検知日時` / `復旧日時` (**đều ghi `YYYY年MM月DD日 HH:MM JST`**), `総影響時間`, `本番環境への影響有無`, số user / đơn hàng / tỷ lệ SLA ảnh hưởng, mã ticket *(nếu nội bộ)*.
 4. **対応タイムライン (`timeline`):** Bảng theo phút **`MM/DD HH:MM JST`** (`時刻` / `事象・対応内容` / `検知・判断`) + hộp chỉ số **TTX** (`TTDetect` phát hiện / `TTMitigate` giảm thiểu / `TTRecovery` khôi phục).
-5. **原因分析（5 Whys / なぜの木） (`pillars_diagram` / `two_col`):** Tách rõ **`トリガー` (tác nhân kích hoạt bất khả kháng)** vs. **`システム・プロセスの脆弱性` (điểm yếu kiểm soát được)**; chỉ ra chuỗi 5 Whys dẫn tới lỗ hổng hệ thống.
-6. **暫定対策 vs. 恒久対策 (`as_is_to_be`):** 2 cột khóa thẳng hàng: Trái = **`暫定対策`** (đã làm gì để khôi phục nhanh & ngày giờ xong) · Phải = **`恒久対策`** (cơ chế tự động chặn tái diễn).
+5. **原因分析（5 Whys / なぜの木）:** Tách rõ **`トリガー` (tác nhân kích hoạt bất khả kháng)** vs. **`システム・プロセスの脆弱性` (điểm yếu kiểm soát được)**; trình bày bằng bảng phân rã (`table`) hoặc chuỗi nhân quả (`chevron_flow` / `bullets`) dẫn tới lỗ hổng hệ thống.
+6. **暫定対策 vs. 恒久対策:** Đối chiếu rõ **`暫定対策`** (đã làm gì để khôi phục nhanh & ngày giờ xong) và **`恒久対策`** (cơ chế tự động chặn tái diễn) bằng bảng so sánh hoặc bố cục 2 cột mở.
 7. **再発防止策・水平展開 (`risk_mitigation`):** Bảng phân đúng **4 nhóm (`予防` phòng ngừa / `検出` phát hiện / `緩和` giảm nhẹ / `修正` sửa lỗi)** + dòng **`水平展開`** (rà soát các hệ thống tương tự); tách riêng cột `担当` / `期限` / `状態（チケット）`.
 8. **振り返り（Good / Bad / Lucky） *(chỉ bản nội bộ)*:** Ghi nhận điểm xử lý tốt, điểm nghẽn phát hiện/cảnh báo và yếu tố may mắn tránh hậu quả nặng hơn.
 9. **参考資料 (`appendix_divider` → `appendix`):** Sơ đồ đường lỗi (`障害箇所構成図`), log/biểu đồ giám sát **đã ẩn thông tin nhạy cảm**.

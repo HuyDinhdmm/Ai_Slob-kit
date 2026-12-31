@@ -235,11 +235,14 @@
     },
     {
       "layout": "two_col",
-      "title": "Ba hình trên một slide",
+      "title": "Bốn hình trên một slide",
       "images": [
         {
           "path": "khong_co.png",
           "caption": "Hình 1"
+        },
+        {
+          "path": "khong_co.png"
         },
         {
           "path": "khong_co.png"
@@ -312,7 +315,10 @@
         "Ý thứ nhất",
         "Ý thứ hai"
       ],
-      "index": 15
+      "index": 15,
+      "composition": "blackboard2",
+      "tone": "xanh",
+      "emphasis": 1
     },
     {
       "layout": "references",
@@ -324,7 +330,7 @@
     },
     {
       "layout": "chart",
-      "title": "Tiêu đề chủ đề này dài hơn năm mươi ký tự nên phải bị báo",
+      "title": "Tiêu đề chủ đề này dài hơn sáu mươi ký tự nên bộ dựng phải báo lỗi",
       "subtitle": "Câu dẫn này cũng quá dài, vì nó cố nhét nhiều điều kiện đo vào một dòng duy nhất dưới tiêu đề",
       "chart": {
         "type": "scatter",

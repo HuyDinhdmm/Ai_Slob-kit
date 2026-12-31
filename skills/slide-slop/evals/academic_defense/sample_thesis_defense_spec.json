@@ -40,8 +40,7 @@
       ],
       "source_citation": "Báo cáo, mục 1 và 4",
       "speaker_notes": "[Nói] Bài toán khó ở hai điểm: số lớp rất lớn và số ảnh giữa các lớp rất lệch. Vì vậy đề tài phải chọn phạm vi trước.\n[Thời gian] 1:00\n[Nguồn số liệu]\n3,832 | số lớp của bộ gốc | chỉ trích dẫn | Báo cáo, mục 1",
-      "index": 3,
-      "composition": "spotlight"
+      "index": 3
     },
     {
       "section": "1. Giới thiệu",
@@ -54,7 +53,7 @@
       "callout": "Phạm vi: 100 lớp có từ 140 ảnh trở lên",
       "speaker_notes": "[Nói] Hai câu hỏi này sẽ được trả lời lại ở slide Kết luận.\n[Thời gian] 0:45\n[Nguồn số liệu]\n140 | số ảnh tối thiểu mỗi lớp | chỉ trích dẫn | Báo cáo, mục 2",
       "index": 4,
-      "composition": "pillars"
+      "composition": "ledger"
     },
     {
       "section": "2. Dữ liệu",
@@ -90,8 +89,7 @@
       ],
       "source_citation": "Báo cáo, mục 2 và 4",
       "speaker_notes": "[Nói] Ba tập có cùng tỷ lệ lớp, nên điểm trên tập kiểm thử không bị lệch do cách chia.\n[Thời gian] 1:00\n[Nguồn số liệu]\n29,365 | tổng số ảnh sau khi lọc | chỉ trích dẫn | Báo cáo, mục 2",
-      "index": 5,
-      "composition": "bento"
+      "index": 5
     },
     {
       "section": "3. Phương pháp",
@@ -127,8 +125,7 @@
       "source_citation": "Báo cáo, mục 2, 3 và 4",
       "evidence_state": "OBSERVED",
       "speaker_notes": "[Nói] Bước được tô đậm là nơi hai mô hình khác nhau, các bước còn lại giống hệt.\n[Thời gian] 1:15",
-      "index": 6,
-      "composition": "full"
+      "index": 6
     },
     {
       "section": "3. Phương pháp",
@@ -292,8 +289,7 @@
       ],
       "source_citation": "Tính từ Báo cáo, Bảng 4",
       "speaker_notes": "[Nói] Đây là câu trả lời cho câu hỏi 2.\n[Thời gian] 1:30\n[Nguồn số liệu]\n8.5 và 44 | phút huấn luyện | chỉ trích dẫn | Báo cáo, Bảng 4\n5 lần | tỷ số | tự tính: 44 / 8.5 = 5.18 | từ Bảng 4",
-      "index": 10,
-      "composition": "bento"
+      "index": 10
     },
     {
       "section": "5. Kết luận",

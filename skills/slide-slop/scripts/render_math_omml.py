@@ -629,18 +629,16 @@ def color_symbols(latex: str, colors: dict[str, str]) -> str:
     """
     tokens = [(m.group(), m.start(), m.end()) for m in re.finditer(r"\\[A-Za-z]+|\\.|\S", latex)]
     names, taken, found = [t for t, _, _ in tokens], set(), []
-    closed = 0  # skip the words of \text{...}, \begin{...}
+    words = []  # \text{...}, \begin{...}: a symbol holds such a word whole, or not at all
     for i, name in enumerate(names):
         if name.lstrip("\\") in _TEXTS or name in (r"\begin", r"\end", r"\operatorname", r"\textcolor"):
-            closed = next((k for k in range(i, len(names)) if names[k] == "}"), i)
-        if i <= closed and closed:
-            taken.add(i)
+            words.append(set(range(i, next((k for k in range(i, len(names)) if names[k] == "}"), i) + 1)))
     for symbol in sorted(colors, key=len, reverse=True):
         wanted = [t for t in re.findall(r"\\[A-Za-z]+|\\.|\S", symbol)]
         size, letter = len(wanted), len(wanted) == 1 and wanted[0].isalpha()
         for i in range(len(names) - size + 1):
             span = range(i, i + size)
-            if not size or names[i:i + size] != wanted or taken & set(span):
+            if not size or names[i:i + size] != wanted or taken & set(span) or any(w & set(span) and not w <= set(span) for w in words):
                 continue
             before, after = names[i - 1] if i else "", names[i + size] if i + size < len(names) else ""
             word = letter and (after.isalpha() or before.isalpha() and (i < 2 or names[i - 2] not in ("_", "^")))
@@ -758,17 +756,17 @@ def formula_size(latex: str, font_pt: float = DEFAULT_FONT_SIZE_PT) -> tuple[flo
 
 def add_formula(slide, latex: str, rect: tuple[float, float, float, float], png_path: str | Path | None = None,
                 font_pt: float = DEFAULT_FONT_SIZE_PT, color: str = DEFAULT_COLOR, center: bool = False,
-                colors: dict[str, str] | None = None) -> dict:
+                colors: dict[str, str] | None = None, fit: bool = True) -> dict:
     """Add an editable equation at the top left of `rect` (left, top, width, height in inches), or centred in it.
 
-    The font shrinks to fit the rectangle, down to MIN_READABLE_PT. `png_path` becomes the fallback picture.
+    The font shrinks to fit the rectangle, down to MIN_READABLE_PT. With `fit=False` it is exactly `font_pt`: the caller measured it. `png_path` becomes the fallback picture.
     `colors` maps a symbol to its colour, e.g. {"\\gamma": "#C8553D"}.
     Nothing is added to the slide when the formula is not supported (MathRenderError).
     """
     left, top, max_width, max_height = rect
-    width, height = formula_size(latex, font_pt)
+    width, height = formula_size(latex, font_pt) if fit else formula_room(latex, font_pt)
     wanted = font_pt * min(1.0, max_width / width, max_height / height)
-    size = float(int(max(min(font_pt, MIN_READABLE_PT), wanted)))
+    size = float(int(max(min(font_pt, MIN_READABLE_PT), wanted))) if fit else font_pt
     omath = latex_to_omml(latex, size, color, colors)
     box_height = min(max_height, height * size / font_pt)
     if center:
@@ -807,3 +805,228 @@ def add_formula(slide, latex: str, rect: tuple[float, float, float, float], png_
         properties.set("descr", latex)
         branch.append(shape._element)
     return {"font_pt": size, "fits": wanted >= size}
+
+
+# ---------------------------------------------------------------------------
+# 5. Where the coloured signs of an equation land
+# ---------------------------------------------------------------------------
+# PowerPoint lays out the equation only when the file is opened. To draw a line from a sign to its meaning, its place is computed
+# here from the metrics of Cambria Math, in em. Checked against PowerPoint: a sign is found within about a tenth of an inch at 48pt.
+
+def _glyphs(groups: str) -> dict[str, float]:
+    return {ch: int(size) / 100 for size, chars in (part.split(":", 1) for part in groups.split()) for ch in chars}
+
+
+_ITALIC = _glyphs("26:ι 32:il 36:j 38:IJ 39:t 43:ς 46:csετ 47:ζϵ 48:rzξ 50:e 51:νυ 52:ηλ 53:LoSxγο 54:bqvδκϱ 55:fhkμ 56:apyθρ∂ 57:nu 58:dσχϰ "
+                  "59:Zπϑ 60:CTYα 61:Fgβ 62:EP 63:AGV 64:R 65:X 66:B 68:OQφϕ 69:DU 70:Kψ 73:HNω 74:w 80:ϖ 84:m 85:M 95:W")
+_UPRIGHT = _glyphs("21:,. 26:;:′ 27:jl 28:i⋅ 29:∣! 30:f 31:J 32:I| 34:t 35:[]⌊⌋⌈⌉ 36:⟨⟩ 39:{} 41:r 42:()? 43:s″ 44:c∘ 45:z 46:∥ 48:x∗ 49:aeg/ 50:Svy "
+                   "52:kℓ 53:o‖ 54:FLZΓ 55:bdhqu0123456789Σ 56:Cnp 57:PXYΞ 58:E 59:Tℏ∃∧∨ 60:VΔ∇ 61:BGΛΥ 62:AR∈ 63:K∀∅ 64:∉ 65:OQUΘ 66:D⊤ 67:Π 68:NΩ∪∩ "
+                   "69:H 70:∝ 71:×∼ 74:≈ 75:=+−÷±∓<>≤≥≠≡…⊂⊆ 77:w 78:Ψ 79:Φ 82:M 83:m 84:→← 85:∞ 86:⋯ 87:⇒↦ 92:W↔ 100:⊕⊗⊙ 104:⇔ 118:⟶")
+_SCRIPT = _glyphs("45:I 57:EGS 59:L 60:C 62:J 65:Q 66:O 67:T 68:BV 69:Z 70:F 73:DP 74:RY 77:U 82:X 87:K 89:A 93:H 97:N 105:W 110:M")
+_THIN = {"\u2009": 0.167, "\u2005": 0.222, "\u2004": 0.278, "\u2002": 0.5, "\u2003": 1.0, " ": 0.22, "\u00a0": 0.22, _EMPTY: 0.0, "&": 0.0}
+_BELOW = set("gjpqyμβγζηξρφϕχψςQ,;()[]{}|∣/")  # signs that reach under the line
+_AXIS = 0.286  # height of the bar of a fraction above the line
+
+
+@dataclass
+class _Room:
+    """Size of a part of an equation in em, and the coloured signs in it: (colour, left, right, bottom, way), measured from its left end on the line.
+    `way`: None when nothing stands under the sign, else what `_way_round` gives."""
+
+    width: float = 0.0
+    up: float = 0.0
+    down: float = 0.0
+    signs: list = field(default_factory=list)
+
+    def put(self, other: "_Room", x: float, y: float = 0.0) -> None:
+        """Add a part at `x`, `y` under the line."""
+        self.signs += [(color, a + x, b + x, low + y, way and (way[0] + x, way[1] + y, way[2])) for color, a, b, low, way in other.signs]
+        self.up, self.down = max(self.up, other.up - y), max(self.down, other.down + y)
+
+
+def _way_round(part: _Room, before: float, after: float, em: float) -> _Room:
+    """The signs of a numerator or of an upper limit have ink under them. A line to their meaning first goes sideways, to the free place `before` or
+    `after` the whole (measured from the part), at the height of the sign when it is the outer one, else over the part: (x, y, straight)."""
+    for k, (color, a, b, low, _) in enumerate(part.signs):
+        left = a + b < 0.8 * part.width
+        outer = a < 0.1 * em if left else b > part.width - 0.1 * em
+        part.signs[k] = (color, a, b, low, (before - 0.15 * em if left else after + 0.2 * em, low - 0.36 * em if outer else -part.up - 0.12 * em, outer))
+    return part
+
+
+def _run_room(element, em: float, tight: bool, first: bool, last: bool) -> _Room:
+    text = element.findtext(f"{{{NS_M}}}t") or ""
+    script = element.find(f"{{{NS_M}}}rPr/{{{NS_M}}}scr")
+    style = element.find(f"{{{NS_M}}}rPr/{{{NS_M}}}sty")
+    style = style.get(f"{{{NS_M}}}val") if style is not None else "p"
+    table = _SCRIPT if script is not None else _ITALIC if style in ("i", "bi") else _UPRIGHT
+    plain = element.find(f"{{{NS_M}}}rPr/{{{NS_M}}}nor") is not None
+    room = _Room(up=0.68 * em, down=0.22 * em if set(text) & _BELOW else 0.02 * em)
+    for k, ch in enumerate(text):
+        size = _THIN.get(ch) if ch in _THIN else table.get(ch) or _UPRIGHT.get(ch) or _ITALIC.get(ch) or (1.0 if ord(ch) >= 0x2E80 else 0.58)
+        room.width += size * em
+        if tight or plain:
+            continue
+        starts, ends = first and k == 0, last and k + 1 == len(text)
+        if ch in _RELATIONS and ch not in ",;:":
+            room.width += (0.278 * (not starts) + 0.278 * (not ends)) * em
+        elif ch in _BINARY | set("×⋅∗∘÷⊕⊗⊙∪∩∧∨"):
+            before = text[k - 1] if k else ""
+            alone = starts or before in _OPENING | _RELATIONS and before
+            room.width += 0.0 if alone else 0.444 * em
+        elif ch in ",;" and not ends:
+            room.width += 0.167 * em
+    color = element.find(f"{{{NS_A}}}rPr/{{{NS_A}}}solidFill/{{{NS_A}}}srgbClr")
+    if text.strip(_EMPTY) and color is not None:
+        room.signs.append((color.get("val"), 0.0, room.width, room.down, None))
+    return room
+
+
+def _row_room(elements, em: float, depth: int = 0, inline: bool = False) -> _Room:
+    parts = [e for e in elements if not etree.QName(e).localname.endswith("Pr")]
+    row = _Room()
+    for k, part in enumerate(parts):
+        one = _room(part, em, depth, inline, k == 0, k + 1 == len(parts))
+        row.put(one, row.width)
+        row.width += one.width
+    return row
+
+
+def _room(element, em: float, depth: int = 0, inline: bool = False, first: bool = True, last: bool = True) -> _Room:
+    """`depth`: 0 on the line, 1 in an index, 2 in an index of an index. `inline`: inside a fraction, where a sum is small."""
+    tag = etree.QName(element).localname
+    if tag == "r":
+        return _run_room(element, em, depth > 0, first, last)
+    small, deeper = em * (0.73 if depth == 0 else 0.82 if depth == 1 else 1.0), min(2, depth + 1)
+
+    def child(name: str, size: float = em, level: int = depth, close: bool = inline) -> _Room:
+        found = element.find(f"{{{NS_M}}}{name}")
+        return _row_room(found, size, level, close) if found is not None else _Room()
+    out = _Room()
+    if tag == "f":
+        num, den = child("num", close=True), child("den", close=True)
+        out.width = max(num.width, den.width) + 0.03 * em
+        large = not inline and depth == 0
+        side = (out.width - num.width) / 2
+        out.put(_way_round(num, -side, out.width - side, em), side, -max((0.76 if large else 0.59) * em, _AXIS * em + 0.13 * em + num.down))
+        out.put(den, (out.width - den.width) / 2, max((0.7 if large else 0.5) * em, den.up - _AXIS * em + 0.13 * em))
+        if depth == 0:
+            out.width += 0.08 * em
+        return out
+    if tag in ("sSub", "sSup", "sSubSup"):
+        base, sub, sup = child("e"), child("sub", small, deeper), child("sup", small, deeper)
+        out.put(base, 0)
+        x, tall = base.width, base.up > 0.95 * em
+        if tag != "sSup":
+            out.put(sub, x, max(0.2 * em, base.down + 0.1 * em if tall else 0))
+        if tag != "sSub":
+            out.put(sup, x, -(base.up - 0.3 * em if tall else 0.36 * em))
+        out.width = x + max(sub.width, sup.width) + 0.04 * em
+        return out
+    if tag in ("limLow", "limUpp"):
+        base, mark = child("e"), child("lim", small, deeper)
+        out.width = max(base.width, mark.width)
+        out.put(base, (out.width - base.width) / 2)
+        out.put(mark, (out.width - mark.width) / 2, base.down + mark.up + 0.07 * em if tag == "limLow" else -(base.up + mark.down + 0.07 * em))
+        return out
+    if tag == "nary":
+        props = element.find(f"{{{NS_M}}}naryPr")
+        stacked = props.find(f"{{{NS_M}}}limLoc").get(f"{{{NS_M}}}val") == "undOvr" and not inline and depth == 0
+        integral = props.find(f"{{{NS_M}}}chr").get(f"{{{NS_M}}}val") in "∫∬∭∮"
+        body, sub, sup = child("e"), child("sub", small, deeper), child("sup", small, deeper)
+        hidden = {name: props.find(f"{{{NS_M}}}{name}Hide") is not None for name in ("sub", "sup")}
+        sub, sup = (_Room() if hidden["sub"] else sub), (_Room() if hidden["sup"] else sup)
+        large = not inline and depth == 0
+        sign, high = ((0.62 if integral else 1.33) * em, 1.91 * em) if large else ((0.45 if integral else 0.71) * em, 0.9 * em)
+        out.up, out.down = high / 2 + _AXIS * em, high / 2 - _AXIS * em
+        if stacked:
+            wide = max(sign, sub.width, sup.width)
+            out.put(sub, (wide - sub.width) / 2, out.down + sub.up + 0.12 * em) if sub.width else None
+            if sup.width:
+                side = (wide - sup.width) / 2
+                out.put(_way_round(sup, -side, wide - side, em), side, -(out.up + sup.down + 0.22 * em))
+            else:
+                out.up += 0.34 * em  # PowerPoint keeps the place of the upper limit
+        else:
+            wide = sign + max(sub.width, sup.width) + (0.04 * em if sub.width or sup.width else 0)
+            out.put(sub, sign, 0.75 * em if large else 0.3 * em)
+            out.put(sup, sign, -0.95 * em if large else -0.4 * em)
+        wide += 0.167 * em
+        out.put(body, wide)
+        out.width = wide + body.width
+        return out
+    if tag == "rad":
+        body, degree = child("e"), child("deg", small * 0.82, 2)
+        shift = max(0.0, degree.width - 0.3 * em) + (0.66 if body.up + body.down < 1.1 * em else 0.76) * em
+        out.put(body, shift)
+        out.put(degree, 0, -0.5 * em)
+        tall = out.up + out.down + 0.17 * em
+        spare = max(0.0, next((high for high in (0.96, 1.24, 2.23, 3.33, 4.46, 5.58) if high * em >= tall - 0.2 * em), tall / em) * em - tall)  # the sign has fixed sizes
+        out.width, out.up, out.down = shift + body.width, out.up + 0.17 * em + spare / 2, out.down + spare / 2
+        return out
+    if tag == "d":
+        inner = [_row_room(e, em, depth, inline) for e in element.findall(f"{{{NS_M}}}e")]
+        tall = max(r.up + r.down for r in inner)
+        marks = [element.find(f"{{{NS_M}}}dPr/{{{NS_M}}}{name}") for name in ("begChr", "endChr")]
+        thick = next((w for high, w in ((1.2, 0.42), (1.7, 0.46), (2.0, 0.5), (2.6, 0.58), (3.0, 0.62)) if tall < high * em), 0.7) * em
+        side = [thick if mark is None or mark.get(f"{{{NS_M}}}val") else 0.0 for mark in marks]
+        x = side[0]
+        for k, one in enumerate(inner):
+            out.put(one, x)
+            x += one.width + (0.38 * em if k + 1 < len(inner) else 0)
+        out.width = x + side[1]
+        out.up, out.down = max(out.up, _AXIS * em + tall / 2), max(out.down, tall / 2 - _AXIS * em)
+        return out
+    if tag == "func":
+        name, body = child("fName"), child("e")
+        out.put(name, 0)
+        out.put(body, name.width + 0.167 * em)
+        out.width = name.width + 0.167 * em + body.width
+        return out
+    if tag in ("eqArr", "m"):
+        rows = [[_row_room(cell, em, depth, inline) for cell in (row if tag == "m" else [row])]
+                for row in element.findall(f"{{{NS_M}}}{'mr' if tag == 'm' else 'e'}")]
+        spans = [max(row[k].width for row in rows if k < len(row)) for k in range(max(map(len, rows)))]
+        out.width = sum(spans) + 1.0 * em * (len(spans) - 1)
+        needs = [(max(c.up for c in row), max(c.down for c in row)) for row in rows]
+        y = -(sum(a + b for a, b in needs) + 0.25 * em * (len(rows) - 1)) / 2 - _AXIS * em
+        for row, (up, down) in zip(rows, needs):
+            x = 0.0
+            for cell, span in zip(row, spans):
+                out.put(cell, x + (0 if tag == "eqArr" else (span - cell.width) / 2), y + up)
+                x += span + 1.0 * em
+            y += up + down + 0.25 * em
+        return out
+    inner = _row_room([e for child_ in element for e in (child_ if etree.QName(child_).localname == "e" else [])], em, depth, inline)
+    extra = {"acc": 0.12, "bar": 0.12, "groupChr": 0.45}.get(tag, 0.0) * em
+    inner.up += extra
+    return inner
+
+
+def formula_room(latex: str, font_pt: float = DEFAULT_FONT_SIZE_PT, inline: bool = False) -> tuple[float, float]:
+    """(width, height) in inches of what PowerPoint draws, a few percent larger than the ink. `formula_size` is safer but up to twice as high.
+    `inline`: the equation stands in a line of text, where sums and fractions are smaller."""
+    whole, em = _row_room(latex_to_omml(latex, font_pt), 1.0, inline=inline), font_pt / 72
+    return (whole.width * 1.04 + 0.05) * em, ((whole.up + whole.down) * 1.06 + 0.06) * em
+
+
+def symbol_places(latex: str, font_pt: float, colors: dict[str, str]) -> dict[str, tuple[float, float, float, tuple | None]]:
+    """Where each coloured symbol of a centred equation lands: {symbol: (its middle, its bottom, its width, way)} in inches, measured from the
+    middle of the equation: right and down. A symbol that appears several times gives its lowest place, then the one furthest right.
+    `way` is None when the place under the symbol is free. In a numerator it is (x, y, straight): go to `x` at the height `y`, then down."""
+    omath = latex_to_omml(latex, font_pt, "#000000", colors)
+    whole, em = _row_room(omath, 1.0), font_pt / 72
+    middle = (max(whole.down, 0.31) - max(whole.up, 0.93)) / 2  # a line is never lower than its font
+    found = {}
+    for symbol, color in colors.items():
+        runs = [s for s in whole.signs if s[0] == color.lstrip("#").upper()]
+        groups: list[list] = []
+        for sign in sorted(runs, key=lambda s: s[1]):  # neighbouring runs of one symbol are one sign
+            near = next((g for g in groups if sign[1] - max(s[2] for s in g) < 0.3), None)
+            groups.append([sign]) if near is None else near.append(sign)
+        spots = [(max(s[3] for s in g), min(s[1] for s in g), max(s[2] for s in g), max(g, key=lambda s: s[3])[4]) for g in groups]
+        if spots:
+            low, a, b, way = max(spots, key=lambda s: (round(s[0], 1), s[1]))
+            way = way and ((way[0] - whole.width / 2) * em, (way[1] - middle) * em, way[2])
+            found[symbol] = (((a + b) / 2 - whole.width / 2) * em, (low - middle) * em, (b - a) * em, way)
+    return found

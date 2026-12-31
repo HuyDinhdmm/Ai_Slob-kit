@@ -16,36 +16,57 @@
 - **Người chưa đọc bài phải theo được.** Ký hiệu, độ đo, tên bộ dữ liệu được giải thích ở lần đầu xuất hiện.
 - Phụ lục không bắt buộc.
 
-## 2. Diện mạo: bài báo được tô bút đánh dấu và chú giải
+## 2. Diện mạo: lề của người đọc bên trái, bài báo bên phải
 
-Người nghe cần thấy **hình của bài báo** và biết câu nào là của tác giả, câu nào là của người trình bày.
+Người nghe cần thấy **hình của bài báo thật lớn** và biết câu nào là của tác giả, câu nào là của người trình bày. Trang chia hai phần cố định:
+
+```text
+ ┌──────────┬────────────────────────────┐
+ │██████████│                            │   Lề của người đọc (4.17 in):
+ │█ Tiêu đề █│                            │     tiêu đề ngắn trên mảng đất nung,
+ │██████████│   Hình, bảng, công thức    │     dưới là cách đọc hình và nhận xét (side_notes)
+ │░░░░░░░░░░│   của bài báo              │
+ │░ Cách đọc│                            │   Phần bài báo (nền trắng):
+ │░ Nhận xét│                            │     bằng chứng, và ý của tác giả (bullets)
+ │░░░░░░░░░░│▒▒ callout ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│
+ └──────────┴────────────────────────────┘
+```
 
 | Thành phần | Thiết kế |
 |---|---|
-| Màu chính, màu nhấn | Đỏ rượu, nền phụ hơi ấm; vàng bút đánh dấu cho hàng, con số, chỗ trên hình cần nhìn trước |
-| Bìa (`paper`) | Nhãn "Trình bày bài báo" tô vàng, tên bài trên nền trắng, tác giả bài báo ngay dưới tên. Người trình bày nằm riêng ở dải đậm phía dưới, để không lẫn với tác giả |
-| Dấu hiệu nhận biết | **Hình của bài kèm khối chú giải bên lề** (`margin`), số đánh trên hình (`marks`) nối với từng chú giải |
-| Bố cục chủ đạo | `margin` cho hình vuông hoặc đứng, `full` cho hình ngang, `ledger` cho tóm tắt và nhận xét, `anatomy` cho công thức |
-| Nền đậm | 1–2 slide: kết quả làm nên tên tuổi của bài báo (`spotlight`), công thức cốt lõi (`blackboard`) |
-| Độ dày | 40–65 từ mỗi slide |
+| Màu | Đất nung và xanh ngọc; phần bài báo luôn nền trắng để hình không bị đổi màu |
+| Bìa | Nhãn "Trình bày bài báo", tên bài, tác giả bài báo ngay dưới tên. Người trình bày nằm riêng ở phần trắng phía dưới, để không lẫn với tác giả. `images`: một hình của bài |
+| Tiêu đề | Tới 27pt, tối đa 4 dòng, nằm trong lề. Viết ngắn: "Ba quy luật lũy thừa" |
+| `side_notes` | 1–3 ý của **người trình bày**: `Cách đọc`, `Hình 1 [1]`, `Nhận xét` |
+| `bullets` | Ý của **tác giả**, nằm cạnh hoặc dưới bằng chứng. Slide không có `side_notes` thì `bullets` tự vào lề |
+| Bố cục | Bộ dựng chọn theo hình: hình ngang ở trên, ý ở dưới; công thức là `anatomy`; tóm tắt và nhận xét là `ledger` |
+| Độ dày | 40–80 từ mỗi slide |
+
+**Tách đúng hai bên:**
+
+| Chưa tốt | Tốt | Vì sao |
+|---|---|---|
+| Lề ghi "Loss giảm đều theo dữ liệu" | Lề ghi "**Cách đọc:** Đường thẳng trên thang log là quy luật lũy thừa" | Kết quả là của tác giả, cách đọc là của người trình bày |
+| Lề để trống, mọi ý nằm bên phải | Một ý chỉ cách đọc hình nằm ở lề | Người nghe biết nhìn vào đâu trước |
+| `bullets` ghi "**Nhận xét:** Thiếu khoảng tin cậy" | Đưa ý đó vào `side_notes` | Không lẫn nhận xét với nội dung bài |
 
 ## 3. Luồng slide (nói 20 phút, 12–16 slide nội dung)
 
 | # | Slide | Số slide | `layout` · `composition` | Nội dung phải có |
 |---|---|---|---|---|
 | 1 | Bìa | 1 | `cover` | Tên bài báo; `subtitle` là tác giả, nơi và năm đăng; `meta.presenter` là người trình bày |
-| 2 | Tóm tắt nghiên cứu | 1 | `cards` · `ledger` | Bốn hàng: **Vấn đề**, **Phương pháp**, **Kết quả chính** (có số), **Hàm ý**. Mỗi hàng 12–22 từ |
-| 3 | Câu hỏi nghiên cứu | 1 | `cards` · `pillars` | `**Câu hỏi 1:** …`, mỗi câu một cột, kèm tác giả trả lời bằng thí nghiệm nào |
-| 4 | Công trình liên quan | 1 | `as_is_to_be` · `versus`; từ 3 công trình: `table` · `full` | Kết quả trước đó kèm `[n]`, bài này khác ở đâu, vì sao khác biệt đó quan trọng |
-| 5 | Khái niệm cần biết trước | 0–2 | `illustration` hoặc `images` · `bento`; nhiều ký hiệu: `table` · `full` | Chỉ phần bài dùng tới; định nghĩa và một ví dụ nhỏ |
-| 6 | Phương pháp | 2–4 | `diagram_pipeline` · `full`; công thức: `two_col` · `anatomy`, một slide `blackboard` | Sơ đồ trước, công thức sau, đủ năm phần (design, 6.1) |
-| 7 | Thiết lập thực nghiệm | 1 | `table` · `bento` hoặc `margin` | Dữ liệu, quy mô, mô hình so sánh, độ đo và nghĩa của nó |
-| 8 | Kết quả, theo thứ tự của bài | 3–6 | `bullets` kèm `images` · `margin` (hình vuông), `full` (hình ngang), xen `bento` | Cách đọc hình, **Kết quả**, **Giải thích của tác giả**, **Phạm vi** |
-| 9 | Kết quả quan trọng nhất của bài | 1 | `chart` hoặc `images` · `spotlight` | Một câu kết luận kèm "theo các tác giả", điều kiện đo |
+| 2 | Tóm tắt nghiên cứu | 1 | `cards` · `ledger` | Bốn hàng: **Vấn đề**, **Phương pháp**, **Kết quả chính** (có số), **Hàm ý**. Mỗi hàng 12–22 từ. Lề: bài này là gì, đăng ở đâu |
+| 3 | Câu hỏi nghiên cứu | 0–1 | `qa` · `numbered` | `**Câu hỏi 1:** …`, kèm tác giả trả lời bằng thí nghiệm nào |
+| 4 | Công trình liên quan | 1 | `table`; hai công trình: `as_is_to_be` · `versus` | Kết quả trước đó kèm `[n]`, bài này khác ở đâu, vì sao khác biệt đó quan trọng |
+| 5 | Khái niệm cần biết trước | 0–2 | `illustration`, `images` hoặc `math_latex` | Chỉ phần bài dùng tới; định nghĩa và một ví dụ nhỏ |
+| 6 | Phương pháp | 2–4 | `images` (hình kiến trúc của bài) hoặc `diagram_pipeline`; công thức: `two_col` · `anatomy` | Hình trước, công thức sau, đủ nghĩa ký hiệu (design, 6.1) |
+| 7 | Thiết lập thực nghiệm | 1 | `table`, hoặc `illustration` `proportion` kèm `chart` | Dữ liệu, quy mô, mô hình so sánh, độ đo và nghĩa của nó |
+| 8 | Kết quả, theo thứ tự của bài | 3–6 | `bullets` kèm `images`; có thể thêm `chart` dựng lại số chính | Lề: cách đọc hình. Phải: **Kết quả**, **Giải thích của tác giả**, **Phạm vi** |
+| 9 | Kết quả quan trọng nhất của bài | 1 | `hero_metric` kèm `metrics`, hoặc `images` lớn kèm `callout` | Một câu kết luận kèm "theo các tác giả", điều kiện đo |
 | 10 | Đóng góp và hạn chế tác giả nêu | 1 | `two_col` kèm `columns` · `versus` | Trái: đóng góp kèm bằng chứng. Phải: hạn chế kèm vị trí trong bài |
-| 11 | Nhận xét của người đọc | 0–1 | `cards` · `ledger` hoặc `pillars` | Tách khỏi slide 10. Mỗi nhận xét: thấy gì trong bài, ở đâu, ảnh hưởng gì |
+| 11 | Nhận xét của người đọc | 0–1 | `cards` · `ledger`, hoặc `columns` · `versus` | Tách khỏi slide 10. Mỗi nhận xét: thấy gì trong bài, ở đâu, ảnh hưởng gì |
 | 12 | Kết luận | 1 | `bullets` · `statement` | Một câu trả lời của bài; ba ý: Kết quả, Phạm vi, Nhận xét |
-| 13 | Câu hỏi để thảo luận | 1 | `qa` · `ledger` | 2–3 câu hỏi mở, mỗi câu dựa trên một chỗ cụ thể của bài |
+| 13 | Câu hỏi để thảo luận | 1 | `qa` · `numbered` | 2–3 câu hỏi mở, mỗi câu dựa trên một chỗ cụ thể của bài |
 
 ## 4. Cách viết
 
@@ -127,13 +148,13 @@ Không nhận xét về động cơ của tác giả. Không chép lại hạn c
 **Nội dung**
 
 - [ ] Mỗi hình của bài có một ý nói cách đọc hình?
-- [ ] Mỗi slide công thức có đủ `symbols`, cách đọc, ví dụ hoặc vai trò?
+- [ ] Mỗi slide công thức có đủ `symbols`, và có cách đọc hoặc vai trò?
 - [ ] Phần Kết quả theo đúng thứ tự của bài? Đổi chỗ thì có lý do?
 - [ ] Kết luận nằm trong phạm vi thực nghiệm của bài?
-- [ ] Không slide chính nào dưới 30 từ?
+- [ ] Mỗi slide có ít nhất một ý ở lề của người đọc?
 
 **Hình thức**
 
 - [ ] Hình của bài báo là khối lớn nhất trên mọi slide kết quả, chữ trong hình đọc được?
-- [ ] Mỗi bảng tô nhiều nhất một hàng, và đó là hàng tiêu đề nhắc tới?
-- [ ] Không có hai slide liền nhau cùng `composition`? Kết quả quan trọng nhất nằm trên nền đậm?
+- [ ] Mỗi bảng nhấn một, hai ô, và đó là giá trị mà slide nói tới?
+- [ ] Tiêu đề trong lề không quá 3 dòng? Kết luận là `statement`?

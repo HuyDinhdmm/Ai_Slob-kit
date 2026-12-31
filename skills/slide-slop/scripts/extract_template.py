@@ -463,11 +463,42 @@ def _compute_pptx_layout_safe_rect(layout, master, slide_w_in: float, slide_h_in
     ], footer_bar_hex
 
 
+def _full_slide_picture(slide_xml: bytes, slide_w: int, slide_h: int) -> tuple[str, bool] | None:
+    """(relationship id, nothing else on the slide) of a picture that covers the whole slide and lies at the back, or None.
+
+    Design tools such as Canva export the background as a normal shape (picture, or freeform filled with a
+    picture, often inside a group) instead of <p:bg>. Only the backmost shape counts, and it must cover at least 95%.
+    """
+    from lxml import etree
+
+    ns = {
+        "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+        "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+        "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+    }
+    root = etree.fromstring(slide_xml, etree.XMLParser(resolve_entities=False, no_network=True))
+    shapes = root.xpath("p:cSld/p:spTree/*[self::p:pic or self::p:sp or self::p:grpSp]", namespaces=ns)
+    if not shapes:
+        return None
+    back = shapes[0]
+    size = back.xpath("(p:spPr|p:grpSpPr)/a:xfrm/a:ext", namespaces=ns)
+    if not size or int(size[0].get("cx", 0)) < 0.95 * slide_w or int(size[0].get("cy", 0)) < 0.95 * slide_h:
+        return None
+    start = back.xpath("(p:spPr|p:grpSpPr)/a:xfrm/a:off", namespaces=ns)
+    if start and (abs(int(start[0].get("x", 0))) > 0.05 * slide_w or abs(int(start[0].get("y", 0))) > 0.05 * slide_h):
+        return None
+    if back.xpath(".//a:t[normalize-space()]", namespaces=ns):
+        return None  # a group that also holds text is content, not a background
+    found = back.xpath(".//a:blip/@r:embed", namespaces=ns)
+    return (str(found[0]), len(shapes) == 1) if len(found) == 1 else None
+
+
 def _extract_pptx_slide_backgrounds(working_pptx: Path, out_dir: Path) -> tuple[dict[str, str], list[Image.Image]]:
-    """Extract per-slide <p:bg><p:bgPr><a:blipFill> background images from a PPTX package."""
+    """Extract per-slide background images: <p:bg><p:bgPr><a:blipFill>, or a picture that covers the whole slide."""
     backgrounds: dict[str, str] = {}
     sample_images: list[Image.Image] = []
     slide_bg_members: list[tuple[int, str]] = []
+    as_shape: dict[int, bool] = {}  # slides whose background is a normal shape: True when the slide has nothing else
     import re as _re
     import posixpath
 
@@ -477,25 +508,37 @@ def _extract_pptx_slide_backgrounds(working_pptx: Path, out_dir: Path) -> tuple[
             (n for n in names if _re.fullmatch(r"ppt/slides/slide(\d+)\.xml", n)),
             key=lambda n: int(_re.search(r"slide(\d+)\.xml$", n).group(1)),
         )
+        m_size = _re.search(r"<p:sldSz[^>]*>", z.read("ppt/presentation.xml").decode("utf-8", "ignore"))
+        slide_w, slide_h = (
+            int(_re.search(rf'\b{side}="(\d+)"', m_size.group(0)).group(1)) if m_size else 0 for side in ("cx", "cy")
+        )
         for sfile in slide_files:
             s_num = int(_re.search(r"slide(\d+)\.xml$", sfile).group(1))
             s_xml = z.read(sfile).decode("utf-8", "ignore")
             m_rid = _re.search(r"<p:bg>.*?r:embed=\"([^\"]+)\".*?</p:bg>", s_xml, _re.S)
-            if not m_rid:
+            rid = m_rid.group(1) if m_rid else None
+            if not rid and slide_w:
+                shape_bg = _full_slide_picture(z.read(sfile), slide_w, slide_h)
+                if shape_bg:
+                    rid, as_shape[s_num] = shape_bg
+            if not rid:
                 continue
             rel_file = f"ppt/slides/_rels/slide{s_num}.xml.rels"
             if rel_file not in names:
                 continue
             r_xml = z.read(rel_file).decode("utf-8", "ignore")
-            m_tgt = _re.search(rf'Id="{_re.escape(m_rid.group(1))}"[^>]*Target="([^"]+)"', r_xml)
+            m_tgt = _re.search(rf'Id="{_re.escape(rid)}"[^>]*Target="([^"]+)"', r_xml)
             if not m_tgt:
-                m_tgt = _re.search(rf'Target="([^"]+)"[^>]*Id="{_re.escape(m_rid.group(1))}"', r_xml)
+                m_tgt = _re.search(rf'Target="([^"]+)"[^>]*Id="{_re.escape(rid)}"', r_xml)
             if not m_tgt:
                 continue
             resolved = posixpath.normpath(posixpath.join("ppt/slides", m_tgt.group(1)))
             if resolved in names:
                 slide_bg_members.append((s_num, resolved))
 
+        # A scanned deck has one picture per slide with the words inside it: that is content, not a background.
+        uses = Counter(member for _, member in slide_bg_members)
+        slide_bg_members = [(n, m) for n, m in slide_bg_members if not (as_shape.get(n) and max(uses.values()) < 2)]
         if not slide_bg_members:
             return backgrounds, sample_images
 
@@ -509,10 +552,17 @@ def _extract_pptx_slide_backgrounds(working_pptx: Path, out_dir: Path) -> tuple[
         role_members: dict[str, str] = {}
         if first_num in by_idx:
             role_members["cover"] = by_idx[first_num]
-        if middle_targets:
-            role_members["content"] = Counter(middle_targets).most_common(1)[0][0]
+        usual, times = Counter(middle_targets).most_common(1)[0]
+        # Different full-size photos on the middle slides are content too: none of them is the background of all slides.
+        if times >= 2 or len(set(middle_targets)) == 1 or not all(n in as_shape for n, m in slide_bg_members if m == usual):
+            role_members["content"] = usual
         if last_num in by_idx and last_num != first_num:
             role_members["closing"] = by_idx[last_num]
+        # A picture used on several middle slides, but not the usual one, opens the parts of the talk. It has its own role,
+        # because a layout may expect the "divider" picture (from a PDF) to be dark.
+        others = Counter(m for m in middle_targets if m not in (role_members.get("content"), role_members.get("cover")))
+        if others and others.most_common(1)[0][1] >= 2:
+            role_members["section"] = others.most_common(1)[0][0]
 
         out_dir.mkdir(parents=True, exist_ok=True)
         saved_by_member: dict[str, Path] = {}
@@ -711,7 +761,7 @@ def _extract_pptx(input_path: Path, mode: str, out_dir: Path) -> dict[str, Any]:
                     if not cur_acc or cur_acc in OFFICE_DEFAULT_ACCENTS or cur_acc in {"#1F497D", "#0E2540"}:
                         palette_override.update(sampled_pal)
             warnings.append(
-                f"Extracted {len(backgrounds)} per-slide background image(s) from <p:bg> blipFill: {sorted(backgrounds.keys())}"
+                f"Extracted {len(backgrounds)} per-slide background image(s): {sorted(backgrounds.keys())}"
             )
 
     page_num_color = "#5B6068"

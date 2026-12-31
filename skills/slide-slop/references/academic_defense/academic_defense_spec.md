@@ -1,6 +1,6 @@
 # Phiếu I/O và quy trình AI Agent: `academic-defense`
 
-> **Ticket:** S1-11, S1-13 · **Phụ trách:** M2 · **Cập nhật:** 30/12/2026
+> **Ticket:** S1-11, S1-13 · **Phụ trách:** M2 · **Cập nhật:** 31/12/2026
 
 | File | Trả lời câu hỏi |
 |---|---|
@@ -110,7 +110,7 @@ Các cổng chung trong `SKILL.md` (xét sơ đồ, hỏi lại, chống bịa s
 | 2 | Đọc nguồn | Đọc **toàn bộ** báo cáo, gồm phụ lục và chú thích bảng. Ghi lại câu hỏi nghiên cứu, đóng góp, điều kiện thực nghiệm, hạn chế | Hiểu nội dung | Thiếu phần phải dừng hỏi ở 2.4 |
 | 3 | Lập bảng bằng chứng | Với mỗi nhận định và con số dự định dùng: ghi vị trí trong nguồn, điều kiện đo, trạng thái kiểm chứng (mục 4). Tìm chỗ mâu thuẫn trong báo cáo | Danh sách bằng chứng | Còn số chưa rõ vị trí |
 | 4 | Dựng mạch lập luận | Viết **một câu chính cho mỗi slide**. Nối từng câu hỏi nghiên cứu với slide kết quả và câu kết luận tương ứng (design, mục 1), theo thứ tự trong file kiểu slide. Với slide có số liệu, tìm trong báo cáo **lời giải thích** và **hàm ý** của nó | Dàn ý | Có slide không viết được câu chính, hoặc câu hỏi chưa có câu trả lời |
-| 5 | Chọn bố cục | Với từng slide, chọn `layout` theo nội dung (design, 4.2) và `composition` theo điều cần nhớ (design, 4.4), theo gợi ý của file kiểu slide. Đọc lại cả dãy `composition` để kiểm tra nhịp (design, 4.5). Viết đủ chi tiết cho từng slide (design, 2.5 và 8.1), trang công thức đủ năm phần (design, 6.1). Rồi viết spec, gồm cả lời nói và hỏi đáp (design, mục 10). Chạy `scripts/check_anti_fabrication.py` để so số với nguồn | `.anti-slop/slide_spec.json`, `.anti-slop/anti_fab_report.json` | JSON sai schema, kết quả là `BLOCKED`, có slide nội dung chưa ghi `composition`, hoặc slide chính dưới 30 từ |
+| 5 | Chọn bố cục | Với từng slide, chọn `layout` và các trường theo nội dung (design, 4.2). Ghi `composition` cho các slide cần điểm nhấn (design, 4.4), theo gợi ý của file kiểu slide; slide khác để bộ dựng chọn. Đọc lại cả dãy để kiểm tra nhịp (design, 4.5). Viết đủ chi tiết cho từng slide (design, 2.5 và 8.1), trang công thức có `symbols` (design, 6.1). Rồi viết spec, gồm cả lời nói và hỏi đáp (design, mục 10). Chạy `scripts/check_anti_fabrication.py` để so số với nguồn | `.anti-slop/slide_spec.json`, `.anti-slop/anti_fab_report.json` | JSON sai schema, kết quả là `BLOCKED`, hoặc có slide chỉ gồm hình mà không có lời giải thích |
 | 6 | Dựng | Với mỗi công thức: ghi LaTeX vào `math_latex`, chạy `scripts/render_math_png.py`, có PNG thì điền `math_png_path`. Sau đó chạy `scripts/pptx_adapter.py --spec … --out …`, đọc `warnings` trả về và sửa spec cho tới khi hết cảnh báo sửa được | `.anti-slop/output.pptx` | Có cảnh báo chưa xử lý |
 | 7 | Tự kiểm tra | Xuất ảnh, xem **từng** slide. Đối chiếu lại từng số với nguồn, không dùng trí nhớ. Chấm theo mục 8 | `.anti-slop/slop_findings.json` | Còn lỗi `CRITICAL` |
 | 8 | Bàn giao | Báo trạng thái và những điểm cần người dùng xem (7.3) | Báo cáo ngắn trong câu trả lời | |
@@ -119,11 +119,11 @@ Nếu một slide không đạt ở bước 7, quay lại bước 4 hoặc 5. **
 
 ### 3.1. `FIX`: người dùng đưa sẵn slide
 
-Chưa có code sửa thẳng vào file cũ (`fix_slide_inplace.py` còn trống). Cách làm hiện nay là **đọc slide cũ rồi dựng một file mới** theo style này. File cũ giữ nguyên.
+Cách làm là **đọc slide cũ rồi dựng một file mới** theo style này (`SKILL.md`, Workflow `FIX`). File cũ giữ nguyên.
 
 | # | Agent phải làm | Lưu ý |
 |---|---|---|
-| 1 | Chép file cũ vào `.anti-slop/backup/`. Đọc chữ, bảng, số liệu biểu đồ, ảnh, ghi chú bằng `python-pptx`. Xem ảnh của **từng** slide | `python-pptx` **bỏ qua công thức mà không báo**, và không đọc được chữ trong SmartArt. Thiếu gì so với ảnh thì chép tay |
+| 1 | Chép file cũ vào `.anti-slop/backup/`. Chạy `extract_spec_from_pptx.py` để lấy chữ, bảng, ảnh, ghi chú. Xem ảnh của **từng** slide | So bản trích với ảnh: công thức, số liệu biểu đồ và chữ trong SmartArt dễ bị thiếu hoặc sai. Thiếu gì thì chép tay |
 | 2 | Liệt kê lỗi, đề xuất slide nào giữ, viết lại, gộp, tách, bỏ. **Chờ người dùng duyệt** | Hỏi cùng lúc: có báo cáo gốc không, có giữ template cũ không |
 | 3 | Lập spec từ nội dung đã duyệt, rồi làm tiếp từ bước 5 của `GUARD`. Nguồn để so số là báo cáo; không có báo cáo thì lưu chữ của slide cũ thành `.md` để so | Công thức viết lại bằng LaTeX, so từng ký hiệu với ảnh |
 | 4 | So hai bản: số nào của slide cũ không còn thì phải có lý do | Ghi vào báo cáo bàn giao |
@@ -136,7 +136,7 @@ Chưa có code sửa thẳng vào file cũ (`fix_slide_inplace.py` còn trống)
 - Slide cũ không ghi nguồn, lý do, hạn chế thì **không tự thêm**. Để bộ dựng cảnh báo, rồi báo người dùng bổ sung.
 - Giữ template của trường: chạy `extract_template.py --input <slide cũ> --inject-spec …`, rồi dựng như bình thường.
 - Báo trước cho người dùng những thứ sẽ mất: hiệu ứng, video, SmartArt, vị trí tự kéo tay.
-- Chỉ cần sửa vài lỗi nhỏ và giữ nguyên thiết kế thì không dựng lại. Đưa danh sách lỗi để người dùng tự sửa trong PowerPoint.
+- Chỉ cần sửa một, hai lỗi nhỏ và giữ nguyên thiết kế thì không dựng lại: dùng `fix_slide_inplace.py` như `SKILL.md` quy định, hoặc đưa danh sách lỗi để người dùng tự sửa trong PowerPoint.
 
 ## 4. Kiểm chứng số liệu và nhận định
 
@@ -222,7 +222,7 @@ Mức `CRITICAL` làm điểm tối đa còn 59, kết quả là `BLOCKED`. Mứ
 | `SLIDE-MATH-02` | `CRITICAL` | Trên slide còn hiện nguyên `\frac`, `\sum`, `$…$` dạng chữ |
 | `SLIDE-VIS-03` | `WARNING` | Có gradient |
 | `SLIDE-FONT-04` | `WARNING` | Chữ nhỏ hơn mức của vai trò đó (design, mục 2) |
-| `SLIDE-WORD-05` | `WARNING` | Quá 90 từ (cách đếm: design, mục 2.5) |
+| `SLIDE-WORD-05` | `WARNING` | Quá 110 từ (cách đếm: design, mục 2.5) |
 | `SLIDE-COPY-06` | `WARNING` | Có cụm từ trong `contracts/global_anti_slop.yaml`, hoặc emoji |
 | `SLIDE-CITE-07` | `WARNING` | Có số liệu, bảng, biểu đồ, công thức nhưng `source_citation` trống; hoặc lấy của người khác mà trên slide không có `[n]` |
 | `SLIDE-OVER-08` | `WARNING` | Chữ hoặc hình tràn khỏi khung, khỏi slide |
@@ -238,11 +238,11 @@ Mã `ACAD-xx` là đề xuất, chưa có trong `base_rules.yaml`. Tất cả �
 | `ACAD-03` | So sánh thiếu điều kiện đo hoặc khác điều kiện | `copy` | Bổ sung, hoặc bỏ so sánh |
 | `ACAD-04` | Chỉ đưa kết quả có lợi | `copy` | Đưa trường hợp hòa, thua vào phần chính |
 | `ACAD-05` | Biểu đồ gây hiểu sai: trục cột không từ 0, thiếu tên độ đo | `visual` | Theo design, mục 5 |
-| `ACAD-06` | Công thức không được giải thích, hoặc thiếu nghĩa ký hiệu, cách đọc, ví dụ | `density` | Theo design, mục 6.1 |
+| `ACAD-06` | Công thức không được giải thích, hoặc thiếu nghĩa ký hiệu | `density` | Theo design, mục 6.1 |
 | `ACAD-07` | Nguồn mơ hồ, `[n]` không có trong danh sách, nhận kết quả của người khác | `citation` | Ghi đúng tác giả và vị trí |
 | `ACAD-08` | Đứt mạch: câu hỏi nghiên cứu không có câu trả lời, hoặc nguồn có hạn chế mà slide không nêu | `layout` | Bổ sung slide từ nguồn |
 | `ACAD-09` | Giọng chủ quan hoặc khẩu ngữ: "thấy gì", "mấu chốt", "ấn tượng", "vượt trội"; lẫn nhận xét của người trình bày với kết quả của tác giả | `copy` | Theo design, mục 2.3 |
-| `ACAD-10` | Slide sơ sài: dưới 30 từ, khối màu gần như trống, ý chỉ có từ khóa | `density` | Thêm lý do, điều kiện, ví dụ từ báo cáo (design, mục 2.5), hoặc gộp slide |
+| `ACAD-10` | Slide sơ sài: nội dung dưới 68% chiều cao, ý chỉ có từ khóa | `density` | Thêm lý do, điều kiện, ví dụ từ báo cáo (design, mục 2.5), hoặc gộp slide |
 
 Các quy tắc về nhịp và mật độ được bộ dựng báo dưới dạng **gợi ý** (`hint`). Agent phải sửa hoặc có lý do để giữ; còn quá 3 gợi ý thì chưa giao.
 
@@ -262,28 +262,31 @@ Các quy tắc về nhịp và mật độ được bộ dựng báo dưới d�
 
 | Trường | Khi nào | Quy tắc |
 |---|---|---|
-| `title` | Luôn có | Tối đa 50 ký tự; `action_title` tối đa 90 |
+| `title` | Luôn có | Tối đa 60 ký tự; `action_title` tối đa 90 |
 | `subtitle` | Chỉ ở bìa và `section_divider` | Slide nội dung không vẽ trường này và bộ dựng cảnh báo (design, mục 2.2) |
 | `title_kind` | Slide kết quả, thảo luận | `action_title`: tiêu đề là một kết luận. Các slide khác để mặc định `topic_title` |
 | `section` | Mọi slide trừ bìa | Tên phần theo design, mục 1.1. Ví dụ `3. Phương pháp` |
 | `layout` | Luôn có | Một trong: `cover`, `toc`, `section_divider`, `bullets`, `two_col`, `as_is_to_be`, `table`, `chart`, `metric_chart`, `hero_metric`, `cards`, `qa`, `milestone_timeline`, `references`, `appendix`, `closing`, hoặc `diagram_*` cho sơ đồ dựng sẵn |
-| `composition` | Mọi slide nội dung | Có hình, bảng, biểu đồ, `illustration`: `margin`, `bento`, `full`, `spotlight`, `cards` · Có `math_latex`: `anatomy`, `blackboard`, `margin`, `full`, `spotlight`, `cards` · Chỉ có chữ: `ledger`, `pillars`, `stairs`, `bento`, `statement`, `cards` · Có `columns`: `versus`, `cards` · Có `hero_metric` và các ý: `spotlight`, `bento`, `cards`. Nghĩa: design, 4.4. Bỏ trống thì bộ dựng tự chọn |
-| `emphasis` | Khi khối đậm không phải ý có nhãn Kết quả | Số thứ tự của ý trong `bullets`, đếm từ 1 (design, 3.3) |
-| `bullets` | Khi cần chữ | Tối đa 5 ý, mỗi ý 10–25 từ. `cards` (2–6 ý), `qa` và `toc` viết mọi ý dạng `**Nhãn:** Nội dung`. Slide có bằng chứng thì viết `**Kết quả:** …`, `**Giải thích:** …`, `**Hàm ý:** …` |
-| `columns` | `as_is_to_be`; `two_col` khi so các phương án | 2–3 khối: `[{"title": …, "bullets": […]}]`. Với `as_is_to_be`, khối cuối là bản mới |
+| `composition` | Khi muốn một điểm nhấn cụ thể | Có hình, bảng, biểu đồ, `illustration`: `margin`, `mirror`, `full`, `spotlight`, `pillars`, `ledger` · Có `math_latex`: `anatomy`, `full`, `margin`, `spotlight` · Có bước hoặc mốc: `stairs`, `full` · Có `columns`: `versus` · Có số chính: `metrics`, `margin`, `full`, `statement` · Chỉ có chữ: `ledger`, `numbered`, `pillars`, `statement`. Nghĩa: design, 4.4. Bỏ trống thì bộ dựng tự chọn |
+| `tone` | Khi muốn đổi màu nền của trang | `plain`, `tint`, `sand` (design, 3.2). Bỏ trống thì bộ dựng tự chọn. Không có tác dụng với `paper_review` |
+| `side_notes` | `paper_review` | 1–3 ý `**Nhãn:** …` nằm ở lề của người đọc: cách đọc hình, nhận xét. Có trường này thì `bullets` nằm cạnh bằng chứng; không có thì `bullets` vào lề |
+| `bullets` | Khi cần chữ | Tối đa 5 ý, mỗi ý 10–25 từ, dạng `**Nhãn:** Nội dung`. Slide có bằng chứng thì viết `**Kết quả:** …`, `**Giải thích:** …`, `**Hàm ý:** …`. Ý chỉ có một con số (`**Còn lại:** 84%`) được viết rất lớn |
+| `columns` | `as_is_to_be`; `two_col` khi so các phương án | 2–3 khối: `[{"title": …, "bullets": […]}]`. Các điểm cùng thứ tự nằm ngang hàng nhau |
 | `milestones` | `milestone_timeline` | 2–6 mốc: `[{"date": …, "title": …, "detail": …}]`. Mốc cần nhấn mạnh đặt `highlight: true` |
-| `callout` | Khi có một câu kết luận cần nhớ | Một câu. Là khối đậm của slide; với `spotlight` là câu to ở cột đậm; với `statement` là câu to nhất slide, cụm trong `**…**` mang màu nhấn |
-| `images` | Slide hình; bìa của `research_talk` | `path`, `caption`. Tối đa 2 hình một slide, bìa 1 hình. `caption` là mô tả cho trình đọc màn hình, không hiện; slide có 2 hình thì là tên ngắn trên từng hình |
+| `callout` | Khi có một câu cần nhớ | Một câu, dưới khoảng 90 ký tự. Là dải màu ở đáy trang; với `statement` là câu to nhất slide, cụm trong `**…**` có nền màu nhấn |
+| `images` | Slide hình; bìa | `path`, `caption`. Tối đa 3 hình một slide, bìa 1 hình. `caption` là mô tả cho trình đọc màn hình, không hiện; slide có từ 2 hình thì là tên ngắn trên từng hình. Dùng ảnh gốc đủ lớn (design, 4.3) |
 | `marks` | Hình có nhiều phần cần chỉ chỗ | `[{"x": 0.24, "y": 0.47}, …]`: mỗi ý một điểm, cùng thứ tự với `bullets`, tỷ lệ 0–1 tính từ góc trái trên của hình (design, 6.4) |
-| `illustration` | Khái niệm khó, báo cáo không có hình | Một trong năm `type`: `distributions`, `exchange`, `grid`, `shift`, `proportion`. Trường của từng loại: design, 6.3. Số ví dụ thì ghi `note` |
+| `illustration` | Khái niệm khó, báo cáo không có hình; bìa | Một trong mười hai `type`: `distributions`, `mixtures`, `combine`, `curves`, `series`, `arcs`, `grid`, `exchange`, `shift`, `proportion`, `ranges`, `circles`. Trường của từng loại: design, 6.3. Không phải số thật thì ghi `note`. Bìa dùng thêm được `waves`, `lines` |
 | `math_latex` | Slide công thức | Nguồn của công thức sửa được trên slide. Kèm `symbols` và `bullets` |
-| `symbols` | Mọi slide có `math_latex` | `[{"symbol": "n_c", "meaning": "…"}]`: LaTeX không có dấu `$`, viết giống trong công thức. Ba mục đầu được tô cùng màu với công thức (design, 6.2) |
+| `symbols` | Mọi slide có `math_latex` | `[{"symbol": "n_c", "meaning": "…", "shown_as": "…"}]`: LaTeX không có dấu `$`, viết giống trong công thức. Tới 4 ký hiệu thì có đường nối cùng màu (design, 6.2). `shown_as` không bắt buộc |
 | `math_png_path` | Khi `render_math_png.py` tạo được PNG | Ảnh dự phòng. Ma trận và công thức nhiều dòng không có PNG là bình thường |
 | `table` | Slide bảng | Xem bảng dưới |
 | `chart` | Slide biểu đồ | Xem bảng dưới |
 | `code_block` | Mã giả, thuật toán | Một chuỗi nhiều dòng, chỉ các dòng chính. Bản đầy đủ đưa vào phụ lục |
-| `diagram_pipeline` | Chuỗi bước | `stages`: 2–8 bước (nên 3–5), mỗi bước có `name` và `detail` 6–14 từ; bước là đóng góp mới đặt `highlight: true` |
-| `hero_metric` | Làm nổi một số | `value`, `label`; `label` nêu điều kiện đo. Đi cùng 2–3 ý có nhãn hoặc `chart` |
+| `stages` | `diagram_pipeline`: chuỗi bước | 2–8 bước (nên 3–5): `[{"name": …, "detail": …, "highlight": true}]`. `name` 1–3 từ, `detail` 6–14 từ; nhiều ý thì dùng `bullets` của bước. Bước là đóng góp mới đặt `highlight` |
+| `hero_metric` | Một con số đi kèm biểu đồ hoặc đứng riêng | `value`, `label`; `label` nêu điều kiện đo |
+| `metrics` | Kết quả chính là 1–4 con số | `[{"value": "0.4943", "label": "RMSE ↓", "text": "nghĩa của độ đo", "math_latex": "…"}]`. `math_latex` ở đây là công thức nhỏ của độ đo, không bắt buộc |
+| `quote` | Trích nguyên văn một câu | `text`, `author`. Chỉ khi cách dùng từ của tác giả là điều cần nói |
 | `source_citation` | Slide có số liệu, bảng, biểu đồ, công thức, hình lấy lại | Chỉ rõ tới bảng, hình, công thức hoặc mục; không ghi số trang. Vào ghi chú người nói |
 | `is_appendix` | Slide phụ lục | `true` |
 | `speaker_notes` | Mọi slide chính | `[Nói]`, `[Thời gian]`, và `[Nguồn số liệu]` ở 4.4 nếu có số |
@@ -292,15 +295,17 @@ Chỉ dùng tên trường trong bảng này. Trường của style khác (`lead
 
 `section_divider` lấy số phần từ `section`: ghi `3. Phương pháp` thì slide hiện số 3 lớn; `subtitle` là câu giới thiệu phần đó.
 
-Bìa lấy thông tin từ `meta`: `presenter` (mỗi dòng dạng `Vai trò: Họ tên`, ngăn bằng `\n`, ví dụ `Người thực hiện: …\nNgười hướng dẫn: …`; mỗi dòng thành một khối trên bìa), `organization`, `subtitle`, `date_stamp` dạng `2026-12-29`.
+Bìa lấy thông tin từ `meta`: `presenter` (mỗi dòng dạng `Vai trò: Họ tên`, ngăn bằng `\n`, ví dụ `Người thực hiện: …\nNgười hướng dẫn: …`), `organization`, `subtitle`, `date_stamp` dạng `2026-12-29`. Bìa vẽ `images` nếu có, không thì `illustration`, không nữa thì họa tiết hình học. Template có ảnh bìa riêng thì dùng ảnh đó.
 
 **Trường trong `table`**
 
 | Trường | Ý nghĩa |
 |---|---|
 | `headers`, `rows` | Mọi hàng đủ số cột. Cột toàn số tự căn phải |
-| `highlight_rows` | Hàng mang màu nhấn, nên chỉ một hàng; đếm từ 0, không tính đầu bảng. Ví dụ `[2]` |
-| `bold_cells` | Ô in đậm: `[hàng, cột]`, đếm từ 0. Ví dụ `[[2, 1]]` |
+| `highlight_cells` | Ô mang màu nhấn: `[hàng, cột]`, đếm từ 0, không tính đầu bảng. Ví dụ `[[2, 1]]`. Ô ghi `?` tự được nhấn |
+| `highlight_rows` | Cả hàng mang màu nhấn, nên chỉ một hàng. Ví dụ `[2]` |
+| `bold_cells` | Ô in đậm: `[hàng, cột]`. Ví dụ `[[2, 1]]` |
+| `total_row` | `true`: hàng cuối là tổng hoặc kết quả |
 
 **Trường trong `chart`**
 
@@ -335,8 +340,8 @@ Báo cáo bàn giao gồm sáu mục, bỏ mục nào trống: (1) trạng thái
 2. Mọi số trên slide có trạng thái "đã xác minh" hoặc "chỉ trích dẫn", kèm điều kiện đo.
 3. `source_citation` có khi có số liệu, bảng, biểu đồ, công thức hoặc hình lấy lại. Nội dung của người khác có `[n]` trên slide.
 4. Tiêu đề không nói rộng hơn bằng chứng trên slide. `layout` khớp với loại nội dung, `composition` làm nổi đúng điều cần nhớ (design, mục 4).
-5. Dùng cỡ chữ chuẩn (design, mục 2.1); chỗ nào phải xuống cỡ thấp nhất thì thử rút gọn trước. Từ 30 đến 90 từ, đủ nội dung bắt buộc của loại slide đó (design, 8.1). Chữ trong hình chép lại đọc được.
-6. Có diễn giải đi cùng số liệu, bảng, biểu đồ. Trang công thức đủ năm phần (design, 6.1). Có đúng một tiêu điểm. Giọng văn khách quan (design, mục 2.3).
+5. Dùng cỡ chữ chuẩn (design, mục 2.1); chỗ nào phải xuống cỡ thấp nhất thì thử rút gọn trước. Không quá 110 từ, trang không trống, đủ nội dung bắt buộc của loại slide đó (design, 8.1). Chữ trong hình chép lại đọc được.
+6. Có diễn giải đi cùng số liệu, bảng, biểu đồ. Trang công thức có nghĩa của mọi ký hiệu (design, 6.1). Có đúng một tiêu điểm. Giọng văn khách quan (design, mục 2.3).
 7. Không tràn, không đè, không cụt chữ. Kiểm tra bằng ảnh xuất ra, không chỉ bằng code.
 8. Bỏ slide này đi thì mạch lập luận bị hổng. Nếu không hổng, chuyển nó vào phụ lục hoặc xóa.
 
@@ -352,7 +357,7 @@ Báo cáo bàn giao gồm sáu mục, bỏ mục nào trống: (1) trạng thái
 
 ### 8.3. Chấm chất lượng
 
-Truyền sáu tiêu chí này vào `judge_scores` của `compute_score()`. **Không được bỏ trống:** khi thiếu `judge_scores`, hàm tự cho đủ 35 điểm.
+Truyền sáu tiêu chí này vào `judge_scores` của `compute_score()`. Bỏ trống thì phần này được 0 điểm và kết quả là `PENDING_JUDGE`.
 
 | Tiêu chí | 0 | 1 | 2 |
 |---|---|---|---|
@@ -367,36 +372,34 @@ Agent chấm sản phẩm của chính mình nên điểm này chỉ để tham 
 
 ## 9. Hệ thống hiện làm được gì
 
-Đã dựng thử và xem bằng PowerPoint ngày 30/12/2026. `layouts/academic_defense.py` tự vẽ toàn bộ slide của style này.
+Đã dựng thử và xem bằng PowerPoint ngày 31/12/2026: ba kiểu slide, mỗi kiểu không template và có template. `layouts/academic_defense.py` tự vẽ toàn bộ slide của style này.
 
 ### 9.1. Bộ dựng tự lo
 
-- Chữ đo trước khi vẽ. Không vừa thì thu nhỏ để không tràn, **và luôn có cảnh báo**. Gặp cảnh báo này thì rút chữ hoặc tách slide, không giao bản đã bị thu nhỏ.
-- Mọi thứ sửa được trong PowerPoint: tiêu đề, danh sách, bảng, biểu đồ, sơ đồ chuỗi bước, công thức, ký hiệu trong câu.
-- Bảng căn cột theo nội dung. Cột bắt đầu từ 0. Đường không bắt đầu từ 0 thì tự ghi chú.
-- Mỗi phần dùng cỡ chuẩn trong `font_pt`, chỉ giảm dần tới cỡ thấp nhất khi không đủ chỗ.
-- Nguồn của slide được chép vào ghi chú người nói. Slide Tài liệu tham khảo tự có thêm dòng "Hình trên slide: …" khi có hình lấy từ tài liệu.
-- Mỗi kiểu slide có bìa, màu chính và thứ tự bố cục riêng (YAML, `deck_types`). Cùng một nội dung, đổi `deck_type` thì ra một bộ khác hẳn.
-- Vẽ được mười hai `composition` (design, 4.4). Slide không ghi thì tự chọn: thử theo thứ tự của kiểu slide, bỏ qua cách nào làm chữ quá nhỏ, hình quá bé hoặc cột quá trống, tránh lặp lại các slide vừa rồi và tránh nhiều slide trắng liền nhau.
-- Tô cùng màu ba ký hiệu đầu trong `symbols` ở công thức và ở lời giải nghĩa. Công thức vẫn sửa được.
-- Vẽ năm loại hình minh họa bằng khối của PowerPoint, có mô tả thay thế (design, 6.3), và số đánh trên hình (design, 6.4).
-- Kiểm nhịp cả bộ và mật độ từng slide (design, 4.5 và 2.5).
-- Không tự chọn `spotlight` khi slide thiếu `hero_metric`, `statement` khi thiếu `callout`; chỉ tự chọn `blackboard` một lần: slide nền đậm cho kết quả chính là việc Agent phải quyết định.
-- Màu khối theo vai trò của nhãn; mỗi slide một khối đậm (design, 3.2 và 3.3). `thesis_defense` có gáy phần bấm được (design, 3.5).
-- Bìa của `paper_review` tự ghi "Trình bày bài báo", để không ai nhầm người trình bày với tác giả.
-- Có `template_pptx` thì theo nền và bìa của template: không vẽ gáy phần, mọi mảng màu nằm trong vùng an toàn của template.
-- Tiêu đề là ô tiêu đề thật của PowerPoint. Font và màu được ghi vào theme của file.
+- **Cỡ chữ và cỡ hình:** thử nhiều cách sắp xếp, chọn cách cho chữ lớn, hình lớn và trang đầy. Không vừa thì thu nhỏ để không tràn, **và luôn có cảnh báo**. Gặp cảnh báo này thì rút chữ hoặc tách slide.
+- **Bố cục:** vẽ được mười hai `composition` (design, 4.4), tránh lặp lại bố cục vừa dùng. Mỗi kiểu slide có khung trang, bìa, màu và thứ tự bố cục riêng (YAML, `deck_types`). Cùng một nội dung, đổi `deck_type` thì ra một bộ khác hẳn.
+- **Màu nền của trang** theo loại nội dung và theo phần của bài nói (design, 3.2).
+- **Công thức:** sửa được trong PowerPoint. Tới 4 ký hiệu có đường nối cùng màu xuống lời giải nghĩa.
+- **Hình minh họa:** mười hai loại, vẽ bằng khối của PowerPoint, có mô tả thay thế (design, 6.3). Số đánh trên hình bằng `marks` (design, 6.4).
+- **Ảnh:** cắt viền trắng quanh ảnh, làm trong suốt nền trắng khi trang có màu, giữ đúng tỉ lệ.
+- **Bảng, biểu đồ:** căn cột theo nội dung. Cột bắt đầu từ 0. Đường không bắt đầu từ 0 thì tự ghi chú.
+- **Sửa được trong PowerPoint:** tiêu đề, chữ, bảng, biểu đồ, sơ đồ chuỗi bước, công thức, ký hiệu trong câu. Tiêu đề là ô tiêu đề thật. Font và màu được ghi vào theme của file.
+- **Nguồn** của slide được chép vào ghi chú người nói. Slide Tài liệu tham khảo tự có thêm dòng "Hình trên slide: …" khi có hình lấy từ tài liệu.
+- **Template của trường:** lấy màu của trường, giữ ảnh nền, chữ tránh hoa văn và logo (design, 4.6).
+- **Bìa của `paper_review`** tự ghi "Trình bày bài báo", để không ai nhầm người trình bày với tác giả.
 - Trường có dữ liệu mà không vẽ được thì nằm trong `warnings`.
 
 ### 9.2. Cảnh báo thường gặp
 
 | Cảnh báo có chữ | Nghĩa là | Cách sửa |
 |---|---|---|
-| `deck_type … missing` | Chưa chọn kiểu slide | Mục 1.1 |
+| `deck_type … is missing or unknown` | Chưa chọn kiểu slide | Mục 1.1 |
 | `shrunk to` | Chữ, bảng hoặc sơ đồ quá nhiều | Rút gọn, tách slide, đưa vào phụ lục |
 | `NOT on the slide` | Có nội dung không được vẽ | Sửa dữ liệu theo lý do ghi kèm |
 | `does not exist in this style` | Dùng tên trường của style khác | Đổi sang tên ghi trong cảnh báo |
 | `title of … characters` | Tiêu đề quá dài (7.2) | Viết ngắn lại. Tiêu đề là một kết luận thì đặt `title_kind: "action_title"` |
+| `… words, the limit is 110` | Slide quá nhiều chữ | Cắt bớt hoặc tách slide |
+| `callout of … characters` | Câu chính quá hai dòng | Rút gọn |
 | `meta.presenter is missing` | Bìa không cho biết ai trình bày | Hỏi người dùng, không tự điền |
 | `missing meta.date_stamp` | Bìa đang ghi ngày dựng slide, không phải ngày trình bày | Hỏi người dùng ngày đúng |
 | `the slide is empty` | Slide chỉ có tiêu đề | Bổ sung nội dung từ nguồn, hoặc xóa slide |
@@ -404,27 +407,29 @@ Agent chấm sản phẩm của chính mình nên điểm này chỉ để tham 
 | `is not academic wording`, `the title is a question` | Giọng khẩu ngữ, chủ quan, hoặc tiêu đề là câu hỏi | Design, mục 2.3 |
 | `is only in the notes` | Có nội dung của người khác nhưng trên slide không có `[n]` | Đặt `[n]` cạnh nội dung đó |
 | `has no caption` | Hình thiếu mô tả cho trình đọc màn hình | Thêm `caption`; dòng này không hiện trên slide |
-| `does not fit this content` | `composition` đã ghi không vừa, slide được vẽ cách khác | Rút gọn chữ, hoặc chọn bố cục khác |
-| `composition … does not exist for this content` | Tên sai, hoặc không hợp với loại nội dung | Chọn một tên ghi trong cảnh báo |
-| `hint: only … words under the title` | Slide sơ sài | Thêm lý do, điều kiện, ví dụ từ báo cáo (design, 2.5) |
-| `hint: formula without symbols` | Công thức chưa giải nghĩa ký hiệu | Thêm `symbols` (design, 6.2) |
-| `hint: the coloured blocks are … empty`, `content fills only` | Khối màu hoặc slide còn trống | Thêm nội dung, hoặc đổi sang bố cục nhỏ hơn |
-| `hint: slides … have the same composition`, `mostly white slides in a row`, `use full or margin` | Bộ slide đơn điệu | Đổi `composition` theo design, 4.5 |
-| `hint: slides … are both dark`, `no slide stands out` | Quá nhiều hoặc không có điểm mốc | Chỉ kết quả chính, công thức cốt lõi, kết luận dùng nền đậm |
-| `hint: … main slides show a formula` | `research_talk` có quá nhiều công thức | Chuyển bớt vào phụ lục |
+| `composition … does not suit this content`, `does not exist` | Bố cục không hợp với loại nội dung, hoặc sai tên | Chọn một tên ghi trong cảnh báo, hoặc bỏ trống |
+| `tone … does not exist` | Sai tên | `plain`, `tint`, `sand` |
+| `hint: content fills only …` | Slide còn trống | Thêm lý do, điều kiện, ví dụ từ báo cáo (design, 2.5), hoặc hình lớn hơn |
+| `hint: the margin of the reader is empty` | `paper_review` chưa có ý nào ở lề | Thêm 1–2 `side_notes` |
+| `hint: formula without symbols` | Công thức chưa giải nghĩa ký hiệu | Thêm `symbols` (design, 6.2). Công thức chỉ để nhắc lại thì giữ nguyên |
+| `no line leads to it` | `symbol` không có trong công thức | Chép lại từng ký tự từ `math_latex` |
+| `hint: slides … have the same composition and ground` | Trên 3 slide liền nhau giống nhau | Đổi `composition` hoặc `tone` (design, 4.5) |
+| `hint: no slide stands out` | Cả bộ không có điểm dừng | Kết quả chính dùng `metrics`, kết luận dùng `statement` |
+| `hint: … are text only` | Quá 1/3 slide chỉ có chữ | Thêm bằng chứng hoặc hình minh họa |
+| `hint: … main slides explain a formula` | `research_talk` có quá nhiều công thức | Chuyển bớt vào phụ lục |
 | `illustration … NOT on the slide` | Sai `type` hoặc thiếu dữ liệu | Sửa theo câu ghi kèm và design, 6.3 |
 | `marks needs one {x, y}` | Số điểm không bằng số ý | Mỗi ý một điểm, giá trị 0–1 |
-| `emphasis …: it is the number of a bullet` | Số thứ tự nằm ngoài danh sách | Đếm từ 1 |
-| Các `hint:` khác | Nhiều slide chữ, thiếu phụ lục | Xem lại; hợp lý thì giữ nguyên |
+| `outside the table` | `highlight_cells`, `bold_cells` trỏ ra ngoài bảng | Đếm từ 0, không tính đầu bảng |
 | `without explanation` | Bảng, biểu đồ, công thức đứng một mình | Thêm `**Kết quả:**`, `**Giải thích:**` từ báo cáo |
 | `raw LaTeX left in text` | Công thức gõ như chữ, hoặc lệnh không hỗ trợ | Đặt giữa hai dấu `$`, hoặc đổi cách viết |
-| `formula in text is only …pt` | Công thức nằm trong một ý dài hơn thẻ nên bị thu nhỏ | Đưa thành `math_latex` của một slide riêng, hoặc viết ngắn lại |
-| `formula is only …pt` | Công thức nhỏ hơn 24pt | Xuống dòng bằng `aligned`, hoặc tách |
+| `formula in text is only …pt` | Công thức nằm trong một ý quá hẹp nên bị thu nhỏ | Đưa thành `math_latex` của một slide riêng, hoặc viết ngắn lại |
+| `formula is only …pt` | Công thức nhỏ hơn 26pt | Xuống dòng bằng `aligned`, hoặc tách |
 | `without source_citation` | Có số liệu, công thức mà thiếu nguồn | Mục 4.4 |
 | `cited but not in the references slide` | `[n]` không khớp danh sách | Sửa một trong hai phía |
-| `blurry at this size` | Ảnh ít điểm ảnh | Xuất lại ảnh lớn hơn |
+| `blurry at this size` | Ảnh ít điểm ảnh so với cỡ trên slide | Xuất lại ảnh lớn hơn |
 | `not found, or not a picture` | Sai đường dẫn, hoặc file không phải ảnh | Sửa đường dẫn. Chưa có ảnh thì bỏ khỏi slide |
 | `template_pptx without template_profile` | Chưa phân tích template nên chưa biết vùng an toàn | Chạy `extract_template.py --inject-spec` |
+| `the template has dark content slides` | Style này viết chữ tối | Xin bản template nền sáng |
 | `in a paper_review` | Viết như thể bài báo là của mình | Đổi chủ ngữ thành tác giả |
 
 ### 9.3. Chưa làm được
@@ -434,13 +439,13 @@ Agent chấm sản phẩm của chính mình nên điểm này chỉ để tham 
 | Lấy hình từ PDF, DOCX | Chưa có code | Dùng công cụ sẵn có, hoặc xin người dùng file ảnh |
 | Sơ đồ không phải chuỗi bước (`diagram_*` khác `diagram_pipeline`, `diagram_timeline`) | Dùng bộ vẽ chung, chữ 9–14pt, có cảnh báo | Ưu tiên hình của báo cáo hoặc `diagram_pipeline` |
 | Biểu đồ hộp, bản đồ nhiệt | Không vẽ | Dùng hình của báo cáo hoặc bảng |
-| Hình minh họa ngoài năm loại ở design, 6.3 | Không vẽ | Dùng hình của báo cáo, hoặc `diagram_pipeline` |
+| Hình minh họa ngoài mười hai loại ở design, 6.3 | Không vẽ | Dùng hình của báo cáo, hoặc `diagram_pipeline` |
 | Đặt `marks` đúng chỗ | Bộ dựng không hiểu nội dung hình | Xem ảnh hình trước, dựng thử, xem lại rồi chỉnh toạ độ |
 | Dấu thập phân trong biểu đồ | PowerPoint hiện `98.5` hay `98,5` theo cài đặt vùng của máy đang mở | Báo người dùng khi bàn giao, nếu slide tiếng Việt |
-| Bản HTML | Chưa hiện công thức, `columns`, `milestones`, `symbols`, `illustration`, `composition`; chỉ dùng bảng màu chung | Giao `.pptx` |
+| Bản HTML | Chỉ là bản xem trước đơn giản: chưa vẽ `composition`, `tone`, `columns`, `milestones`, `symbols`, `metrics`, `side_notes`, `illustration`; chỉ dùng bảng màu chung | Giao `.pptx` |
 | Kiểm tra số | `check_anti_fabrication.py` chỉ nhận nguồn dạng chữ (`.md`, `.txt`, `.csv`) và **không kiểm tra công thức** | Lưu phần chữ của báo cáo thành `.md` trước. Tự đối chiếu công thức và điều kiện đo |
 | Nhãn đứng ngay trước số 100 | `check_anti_fabrication.py` hiểu `**Dữ liệu:** 100 lớp` là "×100" và báo lỗi | Đảo câu: `**Dữ liệu:** Còn 100 lớp` |
-| Kiểm tra lỗi, sửa lỗi tự động | `check_slide_slop.py` và `fix_slide_inplace.py` chưa có code | Kiểm bằng mắt theo mục 8, báo rõ là kiểm bằng tay. Có slide sẵn thì theo mục 3.1 |
+| Chấm bằng `check_slide_slop.py` | Còn báo nhầm hai lỗi với style này: `SLIDE-FONT-04` (so mọi chữ với một mức 20pt, trong khi tên phần và nhãn biểu đồ nhỏ hơn có chủ ý) và `SLIDE-CITE-07` (tìm nguồn trên slide, trong khi nguồn nằm ở ghi chú) | Xem từng lỗi, bỏ qua hai loại báo nhầm này và ghi rõ trong báo cáo bàn giao. Lỗi `CRITICAL` vẫn phải sửa |
 
 Kiểm bộ dựng sau khi sửa code: `python skills/slide-slop/evals/academic_defense/verify_academic_defense.py`.
 
@@ -449,9 +454,8 @@ Kiểm bộ dựng sau khi sửa code: `python skills/slide-slop/evals/academic_
 | # | Đề xuất | Lý do | Ai quyết định |
 |---|---|---|---|
 | 1 | Đặt trục biểu đồ cột từ 0 trong `pptx_adapter.py` | `academic-defense` đã tự xử lý, các style khác vẫn còn lỗi | Người giữ `pptx_adapter.py` |
-| 2 | Ngưỡng cỡ chữ theo vai trò, thay cho một `min_font_pt` chung | Nhãn biểu đồ 18pt không phải lỗi. Style này đã có `font_pt` riêng | Lead, M1 |
+| 2 | `check_slide_slop.py`: đọc `font_pt` theo vai trò thay cho một `min_font_pt` chung, và tìm nguồn cả trong ghi chú khi `show_footer: false` | Đang trừ nhầm điểm của style này (mục 9.3) | M1 |
 | 3 | Code đọc `.docx`, `.pdf` | Kết quả đang phụ thuộc vào công cụ AI. Cần thêm thư viện | Lead |
 | 4 | Thêm "luận văn", "luận án", "thesis", "bài báo khoa học" vào `style_registry.yaml` | Router đang không nhận ra | Lead |
 | 5 | Thêm `ACAD-01` đến `ACAD-10` vào `base_rules.yaml` | Để máy và người dùng chung một bộ mã | Lead |
-| 6 | Không tự cho 35 điểm khi thiếu `judge_scores` | Slide chưa ai chấm vẫn có thể ra `READY` | Lead |
-| 7 | Trong `SKILL.md`: đổi `source_content` thành `target_path` | `request.schema.json` không có `source_content` | Lead |
+| 6 | Trong `SKILL.md`: đổi `source_content` thành `target_path` | `request.schema.json` không có `source_content` | Lead |

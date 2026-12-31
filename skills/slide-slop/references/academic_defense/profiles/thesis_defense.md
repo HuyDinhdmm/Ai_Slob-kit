@@ -14,35 +14,39 @@
 - **Nên có phụ lục** để trả lời câu hỏi. Bộ dựng nhắc khi thiếu.
 - **Quy định của trường đứng trước file này.** Hỏi thời lượng, số slide, mẫu slide trước khi làm.
 
-## 2. Diện mạo: chặt chẽ, luôn biết đang ở đâu
+## 2. Diện mạo: trang trắng ngà, tiêu đề có vạch vàng, ví dụ nằm trên nửa trang đậm
 
-Hội đồng vừa nghe vừa lật báo cáo, nên slide phải cho biết **đang ở phần nào** và phân loại sẵn nội dung cho họ.
+Hội đồng vừa nghe vừa lật báo cáo, nên slide phải **chặt chẽ, đọc được từ xa** và tách rõ đâu là lý thuyết, đâu là ví dụ.
 
 | Thành phần | Thiết kế |
 |---|---|
-| Màu chính, màu nhấn | Xanh hải quân; cam cho đúng một chỗ cần nhìn trước |
-| Bìa (`split`) | Khối đậm 65% bên trái chứa tên đề tài; cột khối màu bên phải, mỗi vai trò một khối: người thực hiện, người hướng dẫn, ngày |
-| Dấu hiệu nhận biết | **Gáy phần** ở mép trái, ô đang đứng màu cam, bấm vào số để nhảy tới phần đó khi hội đồng hỏi lại |
-| Bố cục chủ đạo | `margin` và `bento` cho bằng chứng, `anatomy` cho công thức, `ledger` cho định nghĩa bài toán |
-| Nền đậm | 2–3 slide: con số mở đầu hoặc công thức cốt lõi, **kết quả chính** (`spotlight`) |
-| Độ dày | 40–70 từ mỗi slide. Hội đồng đọc kỹ, nên đủ lý do và điều kiện |
+| Màu | Xanh lam và vàng đất trên nền trắng ngà. Trang công thức và trang số chính nền màu cát |
+| Bìa | Trái: trường và ngày, tên đề tài, vạch vàng rồi tới người thực hiện, người hướng dẫn. Phải: mảng xanh có hình trang trí (`illustration` `waves`, `lines`, hoặc ảnh của đề tài) |
+| Tiêu đề | 32pt, vạch vàng ở mép trái cao bằng tiêu đề. Tên phần 24pt phía trên, trùng với mục lục |
+| Dấu hiệu nhận biết | **`spotlight`: nửa trang bên phải là mảng xanh đậm** chứa lời giải thích. Dùng cho **ví dụ có số**, để hội đồng nhận ra ngay "đây là ví dụ" |
+| Bố cục thường dùng | `margin` cho hình và bảng, `anatomy` cho công thức, `stairs` cho chuỗi bước, `metrics` cho kết quả |
+| Câu chính (`callout`) | Dải xanh đậm hết bề ngang ở đáy trang |
+| Độ dày | 40–80 từ mỗi slide. Hội đồng đọc kỹ, nên đủ lý do và điều kiện |
+| Có template của trường | Dải tiêu đề đậm trên cùng theo màu của trường, ảnh nền giữ nguyên (design, 4.6) |
 
 ## 3. Luồng slide (nói 15 phút, 11–14 slide nội dung)
+
+Cột `composition` ghi "tự chọn" thì để trống trong spec.
 
 | # | Slide | `layout` · `composition` | Nội dung phải có |
 |---|---|---|---|
 | 1 | Bìa | `cover` | Tên đề tài đúng như báo cáo. `meta.presenter`: `Người thực hiện: …\nNgười hướng dẫn: …` |
-| 2 | Mục lục | `toc` | 3–6 phần, tên trùng với `section`. Mỗi phần một câu 5–10 từ: phần đó trả lời gì |
-| 3 | Bài toán | `bullets` kèm `images` hoặc `illustration` · `margin`; không có hình thì `ledger` | Tình huống cụ thể; **Đầu vào**, **Yêu cầu**, **Đầu ra**; vì sao khó |
-| 4 | Câu hỏi nghiên cứu | `qa` · `ledger`; câu ngắn thì `cards` · `pillars` | `**Câu hỏi 1:** …`: hỏi gì, đo bằng độ đo nào, trên dữ liệu nào |
+| 2 | Mục lục | `toc` | 3–6 phần, tên trùng với `section`. Mỗi phần một câu 5–12 từ: phần đó trả lời gì |
+| 3 | Bài toán | `bullets` kèm `table`, `images` hoặc `illustration` · `spotlight` hoặc tự chọn | Tình huống cụ thể nhìn thấy được; **Đầu vào**, **Yêu cầu**, **Đầu ra**; vì sao khó |
+| 4 | Câu hỏi nghiên cứu | `qa` · `numbered` | `**Câu hỏi 1:** …`: hỏi gì, đo bằng độ đo nào, trên dữ liệu nào |
 | 5 | Công trình liên quan | `as_is_to_be` · `versus`; từ 3 công trình thì `table` · `full` | Trái: cách hiện có kèm `[n]` và điểm còn thiếu. Phải: hướng của đề tài. `bullets`: hệ quả của điểm thiếu |
-| 6 | Phương pháp, toàn cảnh | `diagram_pipeline` · `full` | 3–5 bước, mỗi `detail` 6–14 từ. Bước là đóng góp đặt `highlight: true`. Hai ý ở dưới: phần nào tự làm, phần nào dùng lại |
-| 7 | Phương pháp, phần then chốt (2–3 slide) | `two_col` có `math_latex` · `anatomy`, một slide `blackboard`; xen `versus` hoặc `bento` | Đủ năm phần của trang công thức (design, 6.1) |
-| 8 | Thiết lập thực nghiệm | `table` · `bento`, hoặc `illustration` `proportion` · `bento` | Dữ liệu và quy mô, cách chia, độ đo, mô hình so sánh, cấu hình; **Lý do** của cách chia hoặc cách lọc |
-| 9 | Kết quả chính | `chart` hoặc `table` · `spotlight` | Bằng chứng, câu kết luận ở cột đậm, **Giải thích**, **Phạm vi**. Trả lời Câu hỏi 1 |
-| 10 | Kết quả còn lại (2–3 slide) | `table`, `chart`, `metric_chart` · `bento`, `margin`, `full` luân phiên | Mỗi câu hỏi ít nhất một slide, gồm cả chỗ hòa và thua |
-| 11 | Đóng góp và hạn chế | `two_col` kèm `columns` · `versus` | Trái: đóng góp, mỗi cái kèm bằng chứng. Phải: hạn chế, mỗi cái kèm ảnh hưởng |
-| 12 | Kết luận | `qa` · `ledger`, hoặc `bullets` · `statement` | Từng câu hỏi kèm câu trả lời và một con số. Để slide này trên màn hình khi hỏi đáp |
+| 6 | Phương pháp, toàn cảnh | `diagram_pipeline` · `stairs` | 3–5 bước, mỗi `detail` 6–14 từ. Bước là đóng góp đặt `highlight: true`. Hai ý ở dưới: phần nào tự làm, phần nào dùng lại |
+| 7 | Phương pháp, phần then chốt (2–3 cặp slide) | Công thức: `two_col` · `anatomy`. Ngay sau là ví dụ: `table`, `chart` hoặc `illustration` · `spotlight` | Công thức và nghĩa của mọi ký hiệu (design, 6.1); ví dụ thay số vào đúng công thức đó |
+| 8 | Thiết lập thực nghiệm | `table` · tự chọn, hoặc `illustration` `proportion` kèm `chart` | Dữ liệu và quy mô, cách chia, độ đo, mô hình so sánh, cấu hình; **Lý do** của cách chia hoặc cách lọc |
+| 9 | Kết quả chính | Con số: `hero_metric` kèm `metrics`. Bảng, biểu đồ: `table`, `chart` · `spotlight` | Bằng chứng, **Giải thích**, **Phạm vi**. Trả lời Câu hỏi 1 |
+| 10 | Kết quả còn lại (2–3 slide) | `table`, `chart` · `margin`, `mirror`, `full` luân phiên | Mỗi câu hỏi ít nhất một slide, gồm cả chỗ hòa và thua |
+| 11 | Đóng góp và hạn chế | `two_col` kèm `columns` · `versus`; chỉ có hạn chế thì `cards` · `ledger` | Trái: đóng góp, mỗi cái kèm bằng chứng. Phải: hạn chế, mỗi cái kèm ảnh hưởng |
+| 12 | Kết luận | `bullets` có `callout` · `statement`, hoặc `qa` · `numbered` | Từng câu hỏi kèm câu trả lời và một con số. Để slide này trên màn hình khi hỏi đáp |
 | 13 | Tài liệu tham khảo, phụ lục | `references`, `table`, `qa` | Không tính giờ. Bảng đầy đủ, ví dụ tính tay, cấu hình, câu hỏi dự đoán |
 
 **Đổi mục 4–10 theo loại đề tài:**
@@ -100,11 +104,11 @@ Không dùng nhãn chung chung: `Nội dung`, `Thông tin`, `Lưu ý`, `Điểm 
 
 ### 4.4. Lời nói (`speaker_notes`)
 
-Slide giữ con số và lý do; lời nói kể đường đi. Mở đầu bằng câu nối với slide trước, chỉ vào khối đậm trước tiên, kết thúc bằng câu dẫn sang slide sau. Xưng hô theo người dùng yêu cầu; không rõ thì "em" khi nói, còn trên slide không xưng hô.
+Slide giữ con số và lý do; lời nói kể đường đi. Mở đầu bằng câu nối với slide trước, chỉ vào chỗ được nhấn trước tiên, kết thúc bằng câu dẫn sang slide sau. Xưng hô theo người dùng yêu cầu; không rõ thì "em" khi nói, còn trên slide không xưng hô.
 
 | Tránh | Nên dùng |
 |---|---|
-| Đọc lại các ý trên slide | "Bảng này trả lời câu hỏi thứ nhất. Mời thầy cô nhìn hàng màu cam: chênh lệch chỉ là …" |
+| Đọc lại các ý trên slide | "Bảng này trả lời câu hỏi thứ nhất. Mời thầy cô nhìn ô màu vàng: chênh lệch chỉ là …" |
 | "Như thầy cô thấy trên slide" | "Cột bên phải cho biết vì sao: …" |
 
 ## 5. Chuẩn bị hỏi đáp
@@ -129,15 +133,16 @@ Câu trả lời **lấy từ báo cáo** và nêu tên mục hoặc phụ lục
 - [ ] Mỗi câu hỏi nghiên cứu có slide kết quả và có câu trả lời ở Kết luận, cùng từ ngữ?
 - [ ] Mỗi lựa chọn quan trọng có lý do, và lý do đó có trong báo cáo?
 - [ ] Phần tự làm và phần dùng lại được tách rõ?
-- [ ] Mỗi slide công thức có đủ `symbols`, cách đọc, ví dụ?
+- [ ] Mỗi slide công thức có đủ `symbols`, và có ví dụ số ngay sau?
 - [ ] Hạn chế nằm ở phần chính và nói rõ ảnh hưởng?
-- [ ] Không slide chính nào dưới 30 từ?
+- [ ] Không slide chính nào chỉ có từ khóa, không còn gợi ý `content fills only`?
 
 **Hình thức**
 
-- [ ] Có gáy phần, và tên phần trên slide trùng với mục lục?
-- [ ] 2–3 slide nền đậm, trong đó có kết quả quan trọng nhất? Không có hai slide liền nhau cùng `composition`?
-- [ ] Mỗi slide có đúng một khối đậm, và đó là điều cần nhớ nhất?
+- [ ] Tên phần trên slide trùng với mục lục?
+- [ ] Các ví dụ có số nằm trên `spotlight`, kết luận là `statement`? Không quá 3 slide liền nhau cùng bố cục và cùng nền?
+- [ ] Mỗi slide nhấn đúng một chỗ, và đó là điều cần nhớ nhất?
+- [ ] Hình và biểu đồ là phần lớn nhất của slide, chữ trong hình đọc được?
 
 **Hỏi đáp**
 

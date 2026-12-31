@@ -281,9 +281,12 @@ def resolve_defaults(spec: dict[str, Any], style: dict[str, Any] | None = None) 
         sl["images"] = clean_imgs
 
         if style.get("require_citation") and not sl["source_citation"] and (
-            layout in {"table", "chart", "metric_chart"} or str(layout).startswith("diagram_")
+            layout in {"chart", "metric_chart"} or (str(layout).startswith("diagram_") and layout not in {"diagram_flowchart", "diagram_pipeline", "diagram_pillars"})
         ):
             warnings.append(f"slide {idx}: style '{s['style_id']}' requires source_citation")
+        if s["style_id"] == "jp-corporate" and layout not in {"cover", "closing", "section_divider", "appendix_divider"}:
+            if not (sl.get("lead_message") or sl.get("subtitle")):
+                warnings.append(f"slide {idx}: jp-corporate content slide requires 1-line lead_message (Key Message)")
 
         normalized_slides.append(sl)
 

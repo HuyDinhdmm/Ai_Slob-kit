@@ -16,14 +16,14 @@
 
 ## 2. Luồng Slide Chuẩn (`5–10` trang)
 
-1. **表紙 (`cover`):** Tên dự án + `週次進捗報告書（第N回）` + kỳ báo cáo (`YYYY年MM月DD日〜MM月DD日`) + ngày lập `YYYY年MM月DD日` + đơn vị lập.
+1. **表紙 (`cover`):** Tên dự án + `週次進捗報告書（第N回）` + kỳ báo cáo (`YYYY年MM月DD日〜MM月DD日`) + ngày lập **`YYYY年MM月DD日`** + đơn vị lập. Ẩn `Page 1/N` và `出典`.
 2. **進捗サマリー (`summary_horensou`):**
    - Trạng thái tổng thể (`順調 / 注意 / 遅延`) + 1–2 dòng kết luận ngắn (nêu ngay nếu có trễ/rủi ro, không kể lể bối cảnh trước).
    - Bảng tổng quan từng hạng mục giữ cố định cấu trúc tuần trước (`工程 / 計画 / 実績 / ステータス / 前回差分 / 備考`).
 3. **全体スケジュール・WBS (`timeline`):** Biểu đồ Gantt `営業日基準` có đường dọc đánh dấu `本日（MM/DD）`, mốc `◆`, `凡例`, dư ≥ 1 cột trống bên phải mốc cuối, **tách rõ việc `自社担当` và `先方（貴社）担当`**.
-4. **今週の実績・来週の予定 (`table_chart` / `two_col`):** Bảng công việc đã hoàn thành (kèm định lượng hoặc ảnh `現物確認`) song song với kế hoạch tuần tới; ghi rõ tỷ lệ đạt dựa trên đầu việc hoàn tất trọn vẹn (tránh kiểu "90% mãi không xong").
+4. **今週の実績・来週の予定:** Bảng (`table` / `table_chart`) công việc đã hoàn thành (kèm định lượng hoặc ảnh `現物確認`) cùng kế hoạch tuần tới; ghi rõ tỷ lệ đạt dựa trên đầu việc hoàn tất trọn vẹn (tránh kiểu "90% mãi không xong").
 5. **課題・リスク管理表 (`risk_mitigation`):** **Chỉ liệt kê mục chưa đóng (`未決`)**; mục đã đóng chuyển sang Phụ lục hoặc xóa sau 1 kỳ báo cáo; tách riêng cột `優先度` / `内容` / `対応方針` / `担当` / `期限`.
-6. **ご相談・ご確認事項 (`decision_ask`):** *(Chỉ thêm trang này khi thật sự có việc cần quyết định; nếu chỉ "tiếp tục làm như kế hoạch" thì **bỏ qua trang này**.)* Gồm: Bối cảnh 1 dòng → Bảng so sánh `案A` vs `案B` → **`推奨案（案A）の承認可否（期限：MM/DD）`**.
+6. **ご相談・ご確認事項 (`table` / `summary_horensou`):** *(Chỉ thêm trang này khi thật sự có việc cần quyết định; nếu chỉ "tiếp tục làm như kế hoạch" thì **bỏ qua trang này**.)* Gồm: Bối cảnh 1 dòng → Bảng so sánh `案A` vs `案B` → **`推奨案（案A）の承認可否（期限：MM/DD）`**.
 7. **参考資料 (`appendix_divider` → `appendix`):** Log chi tiết, danh sách mục đã đóng (`クローズ済`), bằng chứng kiểm thử (`テスト結果詳細`).
 
 ---

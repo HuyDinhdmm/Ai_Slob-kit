@@ -292,10 +292,14 @@ def _resolve_theme(spec: dict[str, Any], style: dict[str, Any]) -> dict[str, Any
     min_pt = float(max(11, int(brand.get("min_font_pt") or style.get("min_font_pt") or 11)))
     ea_font = brand.get("font_override") or style.get("font_family") or "BIZ UDPGothic"
     latin_font = style.get("latin_font") or "Arial"
-    lang_tag = style.get("language_tag") or "ja-JP"
+    spec_lang = str(spec.get("language") or "").strip().lower()
+    lang_map = {"vi": "vi-VN", "en": "en-US", "ja": "ja-JP"}
+    lang_tag = lang_map.get(spec_lang) or style.get("language_tag") or "ja-JP"
 
-    raw_logo = brand.get("logo_path") or kit_logo_path
+    raw_logo = brand.get("logo_path") or tpl_prof.get("logo_path") or kit_logo_path
     resolved_logo = _resolve_existing_path(str(raw_logo)) if raw_logo else None
+    raw_cover_img = brand.get("cover_image") or tpl_prof.get("cover_image")
+    resolved_cover_img = _resolve_existing_path(str(raw_cover_img)) if raw_cover_img else None
 
     # Resolve master backgrounds (only in exact / hybrid mode; tokens_only stays 100% native!)
     backgrounds: dict[str, Any] = {}
@@ -344,6 +348,7 @@ def _resolve_theme(spec: dict[str, Any], style: dict[str, Any]) -> dict[str, Any
         "show_footer": bool(lay.get("show_footer", lay_defaults.get("show_footer", True))),
         "show_page_number": bool(brand.get("show_page_number", lay_defaults.get("show_page_number", True))),
         "logo_path": resolved_logo,
+        "cover_image": resolved_cover_img,
         "logo_position": brand.get("logo_position") or lay_defaults.get("logo_position") or "bottom_left",
         "logo_height_in": float(brand.get("logo_height_in") or lay_defaults.get("logo_height_in") or 0.30),
         "footer_text": brand.get("footer_text") or "",
@@ -539,6 +544,7 @@ def _set_run_font(
     rPr = run._r.get_or_add_rPr()
     rPr.set("lang", lang)
     rPr.set("altLang", "en-US")
+    rPr.set("strike", "noStrike")
 
     latin = rPr.find(qn("a:latin"))
     if latin is None:
@@ -753,11 +759,11 @@ def _add_block_heading(
     pal = theme["palette"]
     clean = heading.lstrip("■▪ ").strip()
     _add_jp_textbox(
-        slide, left, top, width, 0.30,
+        slide, left, top, width, 0.34,
         clean, theme, font_pt, color_hex or pal["text"], bold=True,
         margin_l=0.0, margin_t=0.0, margin_b=0.0
     )
-    return top + 0.32
+    return top + 0.34
 
 
 def _add_jp_bullets(
@@ -782,10 +788,27 @@ def _add_jp_bullets(
         return
 
     chosen_pt = _fit_font_pt(cleaned, width, height, font_pt or theme["body_pt"], theme["min_pt"], space_after_pt=space_after_pt)
+    # Prevent 1-character orphan wrap (`1文字改行`) on short trailing tails by nudging font down 0.5pt if safe
+    if chosen_pt > theme["min_pt"] + 0.49:
+        inner_w = max(1.0, width - 0.22)
+        usable_pt = max(24.0, inner_w * 72.0 * 0.86)
+        units_per_line = max(4.0, usable_pt / max(10.0, chosen_pt * 1.04))
+        has_orphan_tail = False
+        for item in cleaned:
+            plain = BOLD_MARKDOWN_RE.sub(r"\1", item)
+            u = _cjk_visual_units(plain)
+            if u > units_per_line:
+                rem = u % units_per_line
+                if 0.01 < rem <= 1.8:
+                    has_orphan_tail = True
+                    break
+        if has_orphan_tail:
+            chosen_pt = max(theme["min_pt"], round((chosen_pt - 0.5) * 2) / 2.0)
     box = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = box.text_frame
     _configure_tf(tf, margin_l=0.02, margin_r=0.04, margin_t=0.02, margin_b=0.02, anchor="top")
 
+    single_item = len(cleaned) == 1
     for idx, item in enumerate(cleaned):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
         p.line_spacing = line_spacing
@@ -793,6 +816,10 @@ def _add_jp_bullets(
         if item.startswith("■"):
             _set_paragraph_no_bullet(p)
             _append_rich_runs(p, item.lstrip("■ ").strip(), theme, chosen_pt, pal["accent_text"], base_bold=True)
+        elif single_item:
+            # Authentic JP slide rule: no bullet symbol for a single standalone statement
+            _set_paragraph_no_bullet(p)
+            _append_rich_runs(p, item, theme, chosen_pt, ink, base_bold=False)
         else:
             _set_native_bullet(p, theme["font"], pal["accent_text"], char="・", indent_in=0.22)
             _append_rich_runs(p, item, theme, chosen_pt, ink, base_bold=False)
@@ -853,10 +880,14 @@ def _add_image_aspect_safe(
         if fit_mode == "cover":
             _add_cover_cropped_image(slide, left, top, max_w, avail_h, path)
         else:
-            stream, _ = _load_trimmed_image_stream(path, trim_alpha=False)
-            pic = slide.shapes.add_picture(stream, Inches(left), Inches(top), height=Inches(avail_h))
-            if pic.width > Inches(max_w):
-                ratio = Inches(max_w) / float(pic.width)
+            p_obj = Path(path)
+            is_logo_asset = bool(img_info.get("is_logo")) or ("logo" in p_obj.stem.lower())
+            eff_max_w = max_w * 0.74 if is_logo_asset else max_w
+            eff_max_h = avail_h * 0.52 if is_logo_asset else avail_h
+            stream, _ = _load_trimmed_image_stream(path, trim_alpha=is_logo_asset)
+            pic = slide.shapes.add_picture(stream, Inches(left), Inches(top), height=Inches(eff_max_h))
+            if pic.width > Inches(eff_max_w):
+                ratio = Inches(eff_max_w) / float(pic.width)
                 pic.width = int(round(pic.width * ratio))
                 pic.height = int(round(pic.height * ratio))
             if center:
@@ -976,10 +1007,10 @@ def _draw_content_frame(
     title_pt = theme["title_pt"]
     if _cjk_visual_units(raw_title) > (title_w * 72.0 * 0.94) / max(14.0, title_pt):
         title_pt = max(19.5, title_pt - 2.5)
-    # Tight 1-line vs 2-line title estimation (header has 0 left margin)
+    # Tight 1-line vs 2-line title estimation (respect explicit \n line breaks!)
     t_units_per_line = max(6.0, (title_w * 72.0 * 0.96) / max(12.0, title_pt * 1.02))
-    title_lines = 1 if _cjk_visual_units(raw_title) <= t_units_per_line else 2
-    title_h = 0.48 if title_lines == 1 else 0.86
+    title_lines = max(len(raw_title.splitlines()), 1 if _cjk_visual_units(raw_title) <= t_units_per_line else 2)
+    title_h = 0.48 if title_lines == 1 else (0.86 if title_lines == 2 else 1.22)
 
     c_safe = (pm.get("safe_zones") or {}).get("content") if has_pptx_chrome else None
     y_title = max(theme["top_in"], float(c_safe[1])) if isinstance(c_safe, list) and len(c_safe) == 4 else theme["top_in"]
@@ -1003,9 +1034,9 @@ def _draw_content_frame(
             lead, theme, theme["lead_pt"], pal["text_sub"],
             line_spacing=1.24, margin_l=0.0, margin_t=0.0, margin_b=0.0
         )
-        body_top = y_rule + 0.10 + lead_h + 0.20
+        body_top = y_rule + 0.10 + lead_h + 0.30
     else:
-        body_top = y_rule + 0.22
+        body_top = y_rule + 0.28
 
     # Clean minimal Footer & Footnote (※ / 出典) — respects template bottom wave/master clearance
     if has_content_bg:
@@ -1021,8 +1052,14 @@ def _draw_content_frame(
 
     citation = (sl.get("source_citation") or sl.get("footnote") or "").strip()
     if citation:
-        if not citation.startswith(("※", "出典", "注")):
-            citation = f"出典：{citation}"
+        if not citation.startswith(("※", "出典", "注", "Nguồn", "nguồn", "Source", "source")):
+            lang_code = str(theme.get("lang") or "ja-JP").lower()
+            if lang_code.startswith("vi"):
+                citation = f"Nguồn: {citation}"
+            elif lang_code.startswith("en"):
+                citation = f"Source: {citation}"
+            else:
+                citation = f"出典：{citation}"
         note_lines = min(2, max(1, _estimate_lines(citation, cite_w, theme["footnote_pt"])))
         note_h = 0.24 if note_lines == 1 else 0.42
         note_y = (footer_y + 0.04) if has_content_bg else (footer_y - note_h - 0.06)
@@ -1143,8 +1180,8 @@ def _add_jp_table(
       and renders crisp brand-colored horizontal rules directly on pure white.
     - `highlight_col` (decision matrix style): solid brand header + subtle column tint.
     """
-    headers = [str(h) for h in (table_data.get("headers") or [])]
-    rows = table_data.get("rows") or []
+    headers = [str(h) for h in (table_data.get("headers") or table_data.get("columns") or [])]
+    rows = table_data.get("rows") or table_data.get("data") or table_data.get("items") or []
     if not rows and not headers:
         return 0.0
 
@@ -1186,18 +1223,26 @@ def _add_jp_table(
             max_lines = max(max_lines, _estimate_lines(val, max(0.55, col_widths[c_i] - 0.12), body_pt))
         row_heights.append(max(0.44, max_lines * (body_pt * 1.42 / 72.0) + 0.16))
 
-    total_est_h = header_h + sum(row_heights)
-    if row_heights and total_est_h < max_height * 0.76:
-        target_rows_h = min(max_height - header_h, len(row_heights) * (0.72 if borderless_profile else 0.64))
-        if target_rows_h > sum(row_heights):
-            grow = target_rows_h / sum(row_heights)
-            row_heights = [min(0.84, rh * grow) for rh in row_heights]
-            total_est_h = header_h + sum(row_heights)
-    elif total_est_h > max_height and row_heights:
-        avail_h = max(0.8, max_height - header_h)
-        ratio = avail_h / sum(row_heights)
-        row_heights = [max(0.32, rh * ratio) for rh in row_heights]
+    if borderless_profile and row_heights:
+        # Uniform crisp row rhythm for 会社概要 tables (avoids uneven tall/short row jumps)
+        uniform_rh = min(0.74, max(0.50, max(row_heights)))
+        if uniform_rh * len(row_heights) > max_height:
+            uniform_rh = max(0.36, max_height / len(row_heights))
+        row_heights = [uniform_rh] * len(row_heights)
         total_est_h = header_h + sum(row_heights)
+    else:
+        total_est_h = header_h + sum(row_heights)
+        if row_heights and total_est_h < max_height * 0.76:
+            target_rows_h = min(max_height - header_h, len(row_heights) * 0.64)
+            if target_rows_h > sum(row_heights):
+                grow = target_rows_h / sum(row_heights)
+                row_heights = [min(0.84, rh * grow) for rh in row_heights]
+                total_est_h = header_h + sum(row_heights)
+        elif total_est_h > max_height and row_heights:
+            avail_h = max(0.8, max_height - header_h)
+            ratio = avail_h / sum(row_heights)
+            row_heights = [max(0.32, rh * ratio) for rh in row_heights]
+            total_est_h = header_h + sum(row_heights)
 
     # Uniform column alignment consistency
     col_align_override: list[str | None] = []
@@ -1356,6 +1401,26 @@ def _style_chart_xml(chart, theme: dict[str, Any], has_legend: bool) -> None:
         chart.has_legend = False
 
 
+def _has_valid_chart_data(chart_dict: Any) -> bool:
+    if not isinstance(chart_dict, dict):
+        return False
+    labels = chart_dict.get("labels") or chart_dict.get("categories") or chart_dict.get("x") or []
+    raw_series = chart_dict.get("series")
+    raw_values = chart_dict.get("values") or chart_dict.get("y") or []
+    if not labels:
+        raw_items = chart_dict.get("items") or (chart_dict.get("data") if isinstance(chart_dict.get("data"), list) else None)
+        if isinstance(raw_items, list) and raw_items and isinstance(raw_items[0], dict):
+            return True
+        return False
+    if isinstance(raw_series, list) and any(
+        isinstance(s, dict) and (s.get("values") or s.get("data")) for s in raw_series
+    ):
+        return True
+    if raw_values or (isinstance(chart_dict.get("data"), list) and chart_dict["data"]):
+        return True
+    return False
+
+
 def _add_jp_chart(
     slide,
     left: float,
@@ -1369,9 +1434,19 @@ def _add_jp_chart(
     """Clean modern Japanese consulting native chart (axis-free value axis, direct bold labels, 1 highlighted bar)."""
     pal = theme["palette"]
     cud = theme["cud"]
-    labels = [str(x) for x in (chart_dict.get("labels") or [])]
+    labels = [str(x) for x in (chart_dict.get("labels") or chart_dict.get("categories") or chart_dict.get("x") or [])]
     raw_series = chart_dict.get("series")
-    raw_values = chart_dict.get("values") or []
+    raw_values = chart_dict.get("values") or chart_dict.get("y") or []
+
+    # Support list-of-dicts format: data/items = [{"label": "ARIMA", "value": 14.8}, ...]
+    if not labels:
+        raw_items = chart_dict.get("items") or (chart_dict.get("data") if isinstance(chart_dict.get("data"), list) else None)
+        if isinstance(raw_items, list) and raw_items and isinstance(raw_items[0], dict):
+            labels = [str(it.get("label") or it.get("name") or it.get("category") or "") for it in raw_items]
+            raw_values = [it.get("value", 0) for it in raw_items]
+    elif not raw_series and not raw_values and isinstance(chart_dict.get("data"), list):
+        raw_values = chart_dict["data"]
+
     if not labels or (not raw_series and not raw_values):
         return top
 
@@ -1396,7 +1471,8 @@ def _add_jp_chart(
     series_list: list[tuple[str, list[float]]] = []
     if isinstance(raw_series, list) and raw_series:
         for s_item in raw_series:
-            s_vals = [float(v) for v in (s_item.get("values") or [])]
+            s_raw = s_item.get("values") if s_item.get("values") is not None else (s_item.get("data") or [])
+            s_vals = [float(v) for v in s_raw]
             if s_vals:
                 series_list.append((str(s_item.get("name") or unit or "値"), s_vals))
     else:
@@ -1522,11 +1598,23 @@ def _render_cover(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme: d
     rendered: set[str] = set()
 
     images = [im for im in (sl.get("images") or []) if im.get("path") and Path(im["path"]).exists()]
+    if not images and theme.get("cover_image") and Path(theme["cover_image"]).exists():
+        images = [{"path": theme["cover_image"]}]
     bgs = theme.get("backgrounds") or {}
     pm = theme.get("pptx_master") or {}
     cover_bg = bgs.get("cover")
     use_pptx_master_cover = bool(pm.get("enabled")) and not cover_bg
-    default_cover_style = "template" if (cover_bg or use_pptx_master_cover) else ("split" if images else "editorial")
+    deck_type = str(meta.get("deck_type") or sl.get("deck_type") or "").strip().lower()
+    if cover_bg or use_pptx_master_cover:
+        default_cover_style = "template"
+    elif images:
+        default_cover_style = "split"
+    elif deck_type == "company_intro":
+        default_cover_style = "minimal_band"
+    elif deck_type in ("business_plan", "kick_off"):
+        default_cover_style = "executive_band"
+    else:
+        default_cover_style = "editorial"
     cover_style = (sl.get("cover_style") or default_cover_style).strip().lower()
     title_text = (sl.get("title") or meta.get("title") or "").strip()
     subtitle_text = (sl.get("subtitle") or meta.get("subtitle") or "").strip()
@@ -1535,6 +1623,10 @@ def _render_cover(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme: d
     jp_date = _format_jp_date(meta.get("date_stamp") or "")
     org = (meta.get("organization") or "").strip()
     presenter = (meta.get("presenter") or "").strip()
+    if org and presenter and (presenter == org or org in presenter):
+        org = ""
+    elif org and presenter and presenter in org:
+        presenter = ""
     cover_bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
 
     # Mode 0: Official Master Cover (PDF extracted background OR native .pptx Slide Layout)
@@ -1685,6 +1777,76 @@ def _render_cover(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme: d
             _add_jp_textbox(slide, x_in, h_in - 0.85, usable_w, 0.36, foot, theme, 12.0, "#94A3B8", margin_l=0.0)
         return rendered
 
+    # Mode 2b: Minimal Left-Band Corporate Cover (clean white canvas + thin brand pillar, zero heavy 3-block graphic)
+    if cover_style == "minimal_band":
+        band_w = 0.42
+        _add_flat_rect(slide, 0.0, 0.0, band_w, h_in, fill_hex=pal["dark_primary"])
+        _add_flat_rect(slide, band_w, 0.0, 0.08, h_in, fill_hex=pal["accent_graphic"])
+        tx = x_in + 0.45
+        tw = w_in - tx - x_in
+        if theme.get("logo_path") and Path(theme["logo_path"]).exists():
+            _draw_trimmed_logo(slide, theme["logo_path"], w_in - x_in - 1.85, 0.48, target_h=0.46, max_w=1.85)
+        if recipient:
+            _add_jp_textbox(slide, tx, 0.56, tw * 0.68, 0.38, recipient, theme, 14.0, pal["text_sub"], bold=True, margin_l=0.0)
+        title_pt = 34.0 if _cjk_visual_units(title_text) <= 22 else 28.0
+        t_lines = min(2, max(1, _estimate_lines(title_text, tw * 0.92, title_pt)))
+        t_h = 0.72 if t_lines == 1 else 1.36
+        t_top = 2.15 if t_lines == 1 else 1.88
+        _add_jp_textbox(slide, tx, t_top, tw * 0.92, t_h, title_text, theme, title_pt, pal["text"], bold=True, line_spacing=1.20, margin_l=0.0)
+        rule_y = t_top + t_h + 0.16
+        _add_hline(slide, tx, rule_y, 2.4, pal["accent_graphic"], thickness_in=0.040)
+        sub_y = rule_y + 0.28
+        if subtitle_text:
+            _add_jp_textbox(slide, tx, sub_y, tw * 0.86, 0.78, subtitle_text, theme, 15.5, pal["text_sub"], line_spacing=1.35, margin_l=0.0)
+            sub_y += 0.86
+        if cover_bullets:
+            _add_jp_bullets(slide, tx, sub_y, tw * 0.78, 1.05, cover_bullets[:3], theme, font_pt=12.5, color_hex=pal["muted"], space_after_pt=5.0)
+            rendered.add("bullets")
+        meta_lines = [p for p in [jp_date, org, presenter] if p]
+        if meta_lines:
+            _add_jp_textbox(
+                slide, tx, h_in - 1.36, tw * 0.65, 1.00,
+                "\n".join(meta_lines), theme, 12.5, pal["text_sub"], line_spacing=1.32, margin_l=0.0
+            )
+        if conf:
+            _add_jp_textbox(slide, w_in - x_in - 2.6, h_in - 0.62, 2.6, 0.30, conf, theme, 11.5, pal["accent_text"], bold=True, align="right", margin_r=0.0)
+        return rendered
+
+    # Mode 2c: Executive Band Cover (pure white upper canvas + crisp dark footer band)
+    if cover_style == "executive_band":
+        band_h = 1.32
+        usable_w = w_in - 2 * x_in
+        _add_flat_rect(slide, 0.0, h_in - band_h, w_in, band_h, fill_hex=pal["dark_primary"])
+        _add_hline(slide, 0.0, h_in - band_h, w_in, pal["accent_graphic"], thickness_in=0.045)
+        if theme.get("logo_path") and Path(theme["logo_path"]).exists():
+            _draw_trimmed_logo(slide, theme["logo_path"], w_in - x_in - 1.85, 0.46, target_h=0.46, max_w=1.85)
+        if recipient:
+            _add_jp_textbox(slide, x_in, 0.56, usable_w * 0.68, 0.38, recipient, theme, 14.0, pal["accent_text"], bold=True, margin_l=0.0)
+        title_pt = 34.0 if _cjk_visual_units(title_text) <= 22 else 28.0
+        t_lines = min(2, max(1, _estimate_lines(title_text, usable_w * 0.92, title_pt)))
+        t_h = 0.72 if t_lines == 1 else 1.36
+        t_top = 1.95 if t_lines == 1 else 1.72
+        _add_jp_textbox(slide, x_in, t_top, usable_w * 0.92, t_h, title_text, theme, title_pt, pal["text"], bold=True, line_spacing=1.20, margin_l=0.0)
+        sub_y = t_top + t_h + 0.24
+        if subtitle_text:
+            _add_jp_textbox(slide, x_in, sub_y, usable_w * 0.86, 0.80, subtitle_text, theme, 15.5, pal["text_sub"], line_spacing=1.35, margin_l=0.0)
+            sub_y += 0.88
+        if cover_bullets:
+            _add_jp_bullets(slide, x_in, sub_y, usable_w * 0.78, 1.05, cover_bullets[:3], theme, font_pt=12.5, color_hex=pal["muted"], space_after_pt=5.0)
+            rendered.add("bullets")
+        meta_parts = [p for p in [jp_date, org, presenter] if p]
+        if meta_parts:
+            _add_jp_textbox(
+                slide, x_in, h_in - band_h + 0.36, usable_w * 0.72, 0.60,
+                "   ｜   ".join(meta_parts), theme, 12.5, "#E2E8F0", anchor="middle", margin_l=0.0
+            )
+        if conf:
+            _add_jp_textbox(
+                slide, w_in - x_in - 2.6, h_in - band_h + 0.36, 2.6, 0.60,
+                conf, theme, 11.5, pal.get("accent_secondary") or "#CBD5E1", bold=True, align="right", anchor="middle", margin_r=0.0
+            )
+        return rendered
+
     # Mode 3: Clean Editorial White Cover (Ringi / Internal Proposal — ZERO top stripe, ZERO boxed red stamp)
     usable_w = w_in - 2 * x_in
     if theme.get("logo_path") and Path(theme["logo_path"]).exists():
@@ -1695,10 +1857,9 @@ def _render_cover(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme: d
         _add_jp_textbox(slide, w_in - x_in - 2.6, h_in - 0.62, 2.6, 0.30, conf, theme, 11.5, pal["accent_text"], bold=True, align="right", margin_r=0.0)
 
     title_pt = 32.0 if _cjk_visual_units(title_text) <= 26 else 26.0
-    t_units_per_line = max(8.0, (usable_w * 0.94 * 72.0 * 0.95) / max(14.0, title_pt * 1.02))
-    t_lines = 1 if _cjk_visual_units(title_text) <= t_units_per_line else 2
-    t_top = 2.25 if t_lines == 1 else 1.95
-    t_h = 0.68 if t_lines == 1 else 1.32
+    t_lines = min(3, max(len(title_text.splitlines()), _estimate_lines(title_text, usable_w * 0.92, title_pt)))
+    t_top = 2.25 if t_lines == 1 else (1.95 if t_lines == 2 else 1.72)
+    t_h = 0.68 if t_lines == 1 else (1.36 if t_lines == 2 else 1.98)
     _add_jp_textbox(slide, x_in, t_top, usable_w * 0.92, t_h, title_text, theme, title_pt, pal["text"], bold=True, line_spacing=1.22, margin_l=0.0)
     rule_y = t_top + t_h + 0.16
     _add_hline(slide, x_in, rule_y, 2.8, pal["accent_graphic"], thickness_in=0.042)
@@ -1723,7 +1884,12 @@ def _render_cover(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme: d
 def _render_toc(slide, sl: dict[str, Any], body: dict[str, float], theme: dict[str, Any]) -> set[str]:
     """Open editorial Table of Contents directly on pure white."""
     pal = theme["palette"]
-    items = [_strip_manual_bullet(str(b)) for b in (sl.get("bullets") or []) if str(b).strip()]
+    raw_toc = sl.get("bullets") or sl.get("items") or sl.get("sections") or sl.get("entries") or sl.get("toc") or []
+    items = [
+        _strip_manual_bullet(str(b.get("title") or b.get("label") or b)) if isinstance(b, dict) else _strip_manual_bullet(str(b))
+        for b in raw_toc
+        if (isinstance(b, dict) and (b.get("title") or b.get("label"))) or (not isinstance(b, dict) and str(b).strip())
+    ]
     if not items:
         return set()
     n = len(items)
@@ -1737,9 +1903,10 @@ def _render_toc(slide, sl: dict[str, Any], body: dict[str, float], theme: dict[s
             f"{idx + 1:02d}", theme, 20.0, pal["accent_text"], bold=True, anchor="middle", margin_l=0.0
         )
         parts = re.split(r"\s*[｜|—]\s*", item, maxsplit=1)
+        clean_title = re.sub(r"^\d{1,2}\s*(?:[.\)）:：・\-]\s*|\s+)", "", parts[0].strip()).strip() or parts[0].strip()
         _add_jp_textbox(
             slide, body["x"] + 0.96, y, body["w"] * (0.46 if len(parts) > 1 else 0.88), row_h,
-            parts[0].strip(), theme, 16.0, pal["text"], bold=True, anchor="middle", margin_l=0.0
+            clean_title, theme, 16.0, pal["text"], bold=True, anchor="middle", margin_l=0.0
         )
         if len(parts) > 1:
             _add_jp_textbox(
@@ -1781,9 +1948,8 @@ def _render_divider(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme:
         else:
             y_t = 2.60
         t_pt = 36.0 if _cjk_visual_units(title) <= 16 else 32.0
-        t_units_per_line = max(8.0, (tw * 72.0 * 0.96) / max(14.0, t_pt * 1.02))
-        t_lines = 1 if _cjk_visual_units(title) <= t_units_per_line else 2
-        t_h = 0.72 if t_lines == 1 else 1.44
+        t_lines = min(3, max(len(title.splitlines()), _estimate_lines(title, tw, t_pt)))
+        t_h = 0.72 if t_lines == 1 else (1.44 if t_lines == 2 else 2.05)
         _add_jp_textbox(slide, tx, y_t, tw, t_h, title, theme, t_pt, title_clr, bold=True, line_spacing=1.22, margin_l=0.0)
         if sub:
             _add_jp_textbox(slide, tx, y_t + t_h + 0.18, tw, 0.78, sub, theme, 15.0, sub_clr, line_spacing=1.35, margin_l=0.0)
@@ -1813,7 +1979,8 @@ def _render_divider(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme:
         _add_flat_rect(slide, w_in - 0.16, 0.0, 0.16, h_in, fill_hex=rule_clr)
         content_x = x_in + 0.48
     else:
-        content_x = x_in + 0.35
+        _add_vline(slide, x_in + 0.08, 2.52, 2.15, pal["accent_graphic"], thickness_in=0.044)
+        content_x = x_in + 0.42
 
     # Crisp left-aligned chapter lockup with vertical breathing space
     if sec:
@@ -1826,7 +1993,15 @@ def _render_divider(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme:
         _add_jp_textbox(slide, content_x, y_t + 0.96, w_in - 2 * x_in - 1.0, 0.65, sub, theme, 14.5, sub_clr, margin_l=0.0)
 
     if theme["show_footer"]:
-        _draw_logo_in_slot(slide, prs, theme, is_cover=False)
+        logo_reserve, logo_pos = _draw_logo_in_slot(slide, prs, theme, is_cover=False)
+        org = (meta.get("organization") or "").strip()
+        left_txt = f"© {org}" if org else theme["footer_text"]
+        if left_txt:
+            left_x = x_in + (logo_reserve if logo_pos == "bottom_left" else 0.0)
+            _add_jp_textbox(
+                slide, left_x, h_in - 0.40, w_in - 2 * x_in - 1.4, 0.28,
+                left_txt, theme, theme["footer_pt"], page_clr, margin_l=0.0, margin_t=0.0, margin_b=0.0
+            )
         if theme["show_page_number"]:
             _add_jp_textbox(slide, w_in - x_in - 0.70, h_in - 0.40, 0.70, 0.28, str(sl["index"]), theme, theme["footer_pt"], page_clr, align="right", margin_r=0.0)
     return set()
@@ -1838,14 +2013,46 @@ def _render_statement_mvv(slide, sl: dict[str, Any], body: dict[str, float], the
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
     mvv = sl.get("mvv") if isinstance(sl.get("mvv"), dict) else None
 
+    # Resiliently accept top-level mission/vision/values or columns[] on layout="mvv" so content is never silently dropped
+    if not mvv and (sl.get("mission") or sl.get("vision") or sl.get("values")):
+        mvv = {
+            "mission": sl.get("mission") or "",
+            "vision": sl.get("vision") or "",
+            "values": sl.get("values") or [],
+        }
+    elif not mvv and isinstance(sl.get("columns"), list) and sl["columns"]:
+        mvv = {
+            "mission": "",
+            "vision": "",
+            "values": [
+                {
+                    "title": str(c.get("title") or ""),
+                    "desc": str(c.get("desc") or "\n".join(_strip_manual_bullet(str(b)) for b in (c.get("bullets") or []) if str(b).strip())),
+                }
+                for c in sl["columns"] if isinstance(c, dict)
+            ],
+        }
+
     if mvv:
-        cur_y = top + 0.08
+        has_m = bool((mvv.get("mission") or "").strip())
+        has_v = bool((mvv.get("vision") or "").strip())
+        values = mvv.get("values") or []
+        est_h = (0.74 + 0.18) * (int(has_m) + int(has_v))
+        if values:
+            n_val = min(5, len(values))
+            cw_est = (w - 0.24 * (n_val - 1)) / n_val
+            max_v_lines = max(
+                (max(1, _estimate_lines(str(v.get("desc") or ""), cw_est, 12.5)) for v in values[:n_val]),
+                default=2,
+            )
+            est_h += 0.14 + 0.36 + 0.66 + max_v_lines * (12.5 * 1.32 / 72.0) + 0.15
+        cur_y = top + min(0.65, max(0.08, (h - est_h) * 0.36))
         for key_name, label in (("mission", "Mission"), ("vision", "Vision")):
             val = (mvv.get(key_name) or "").strip()
             if val:
                 row_h = 0.74
-                _add_flat_rect(slide, x, cur_y, 2.2, row_h, fill_hex=pal["accent_graphic"])
-                _add_jp_textbox(slide, x, cur_y, 2.2, row_h, label, theme, 18.0, _best_text_on(pal["accent_graphic"]), bold=True, align="center", anchor="middle")
+                _add_flat_rect(slide, x, cur_y, 2.2, row_h, fill_hex=pal["accent_text"])
+                _add_jp_textbox(slide, x, cur_y, 2.2, row_h, label, theme, 18.0, "#FFFFFF", bold=True, align="center", anchor="middle")
                 _add_flat_rect(slide, x + 2.2, cur_y, w - 2.2, row_h, fill_hex=pal["surface"])
                 _add_jp_textbox(slide, x + 2.45, cur_y, w - 2.65, row_h, val, theme, 16.5, pal["text"], bold=True, anchor="middle")
                 cur_y += row_h + 0.18
@@ -1864,10 +2071,12 @@ def _render_statement_mvv(slide, sl: dict[str, Any], body: dict[str, float], the
                 v_desc = str(v.get("desc") or "")
                 _add_hline(slide, vx, cur_y, cw, pal["accent_graphic"], thickness_in=0.024)
                 _add_jp_textbox(slide, vx, cur_y + 0.16, cw, 0.44, v_title, theme, 15.0, pal["text"], bold=True, align="center")
-                _add_jp_textbox(slide, vx, cur_y + 0.66, cw, rem_h - 0.72, v_desc, theme, 12.5, pal["text_sub"], align="center", line_spacing=1.28)
+                _add_jp_textbox(slide, vx, cur_y + 0.66, cw, rem_h - 0.72, v_desc, theme, 12.5, pal["text_sub"], align="left", line_spacing=1.28)
         return {"bullets"} if sl.get("bullets") else set()
 
-    # Pure typographic statement slide
+    # Pure typographic statement slide (if no callout/statement text, fall back to bullets instead of repeating the title!)
+    if not sl.get("callout") and sl.get("bullets"):
+        return _render_bullets_general(slide, sl, body, theme)
     eyebrow = (sl.get("eyebrow") or sl.get("section") or "").strip()
     stmt = (sl.get("callout") or sl.get("subtitle") or sl.get("title") or "").strip()
     mid_y = top + h * 0.26
@@ -1889,7 +2098,12 @@ def _render_profile_table(slide, sl: dict[str, Any], body: dict[str, float], the
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
     tbl = sl.get("table")
     images = [im for im in (sl.get("images") or []) if im.get("path")]
-    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
+    raw_b = sl.get("bullets") or sl.get("items") or sl.get("points") or []
+    if isinstance(raw_b, str):
+        raw_b = [ln for ln in raw_b.splitlines() if ln.strip()]
+    bullets = [str(b) for b in raw_b if str(b).strip()]
+    if not bullets and isinstance(sl.get("body"), str) and sl["body"].strip():
+        bullets = [ln.strip() for ln in sl["body"].splitlines() if ln.strip()]
     side_kpis = sl.get("side_blocks") or []
     rendered: set[str] = set()
 
@@ -1900,22 +2114,31 @@ def _render_profile_table(slide, sl: dict[str, Any], body: dict[str, float], the
         right_w = w - left_w - gap
         rx = x + left_w + gap
 
-        _add_jp_table(slide, x, top, left_w, h, tbl, theme, borderless_profile=True)
+        before_tbl = len(slide.shapes)
+        actual_tbl_h = _add_jp_table(slide, x, top, left_w, h, tbl, theme, borderless_profile=True)
         rendered.add("table")
 
+        # Lock y_top and y_bottom between Left Table and Right Panel, and optically balance vertically
+        panel_h = max(2.2, min(h, actual_tbl_h))
+        v_shift = min(0.55, max(0.0, (h - panel_h) * 0.34))
+        panel_top = top + v_shift
+        if v_shift > 0.04 and len(slide.shapes) > before_tbl:
+            for sh in list(slide.shapes)[before_tbl:]:
+                sh.top = int(round(sh.top + Inches(v_shift)))
+
         if images:
-            _add_image_aspect_safe(slide, rx, top, right_w, h, images[0], theme)
+            _add_image_aspect_safe(slide, rx, panel_top, right_w, panel_h, images[0], theme)
             rendered.add("images")
         elif side_kpis:
-            # Clean Group / Office breakdown block (single-layer light surface, ZERO nested boxes)
-            _add_flat_rect(slide, rx, top, right_w, h, fill_hex=pal["surface"], border_hex=None)
+            # Clean Group / Office breakdown block (locked to exact y_top & y_bottom of left table!)
+            _add_flat_rect(slide, rx, panel_top, right_w, panel_h, fill_hex=pal["surface"], border_hex=None)
             _add_jp_textbox(
-                slide, rx + 0.24, top + 0.20, right_w - 0.48, 0.34,
+                slide, rx + 0.24, panel_top + 0.20, right_w - 0.48, 0.34,
                 sl.get("side_heading") or "グループ拠点・体制", theme, 14.0, pal["accent_text"], bold=True, margin_l=0.0
             )
-            _add_hline(slide, rx + 0.24, top + 0.58, right_w - 0.48, pal["accent_graphic"], thickness_in=0.018)
-            cur_y = top + 0.72
-            slot_h = (h - 0.88) / max(1, len(side_kpis))
+            _add_hline(slide, rx + 0.24, panel_top + 0.58, right_w - 0.48, pal["accent_graphic"], thickness_in=0.018)
+            cur_y = panel_top + 0.72
+            slot_h = max(0.65, (panel_h - 0.88) / max(1, len(side_kpis)))
             for i, sb in enumerate(side_kpis):
                 _add_jp_textbox(slide, rx + 0.24, cur_y, right_w * 0.58, 0.30, str(sb.get("name") or ""), theme, 13.0, pal["text"], bold=True, margin_l=0.0)
                 if sb.get("metric"):
@@ -1926,11 +2149,16 @@ def _render_profile_table(slide, sl: dict[str, Any], body: dict[str, float], the
                     _add_hline(slide, rx + 0.24, cur_y + slot_h - 0.06, right_w - 0.48, pal["border"], thickness_in=0.008)
                 cur_y += slot_h
         elif bullets:
-            _add_block_heading(slide, rx, top, right_w, sl.get("side_heading") or "特徴・拠点体制", theme, font_pt=14.0, color_hex=pal["accent_text"])
-            _add_jp_bullets(slide, rx, top + 0.38, right_w, h - 0.40, bullets, theme, font_pt=13.0)
+            _add_block_heading(slide, rx, panel_top, right_w, sl.get("side_heading") or "特徴・拠点体制", theme, font_pt=14.0, color_hex=pal["accent_text"])
+            _add_jp_bullets(slide, rx, panel_top + 0.38, right_w, panel_h - 0.40, bullets, theme, font_pt=13.0)
             rendered.add("bullets")
     elif tbl:
-        _add_jp_table(slide, x, top, w, h, tbl, theme, borderless_profile=True)
+        before_tbl = len(slide.shapes)
+        actual_tbl_h = _add_jp_table(slide, x, top, w, h, tbl, theme, borderless_profile=True)
+        v_shift = min(0.55, max(0.0, (h - actual_tbl_h) * 0.34))
+        if v_shift > 0.04 and len(slide.shapes) > before_tbl:
+            for sh in list(slide.shapes)[before_tbl:]:
+                sh.top = int(round(sh.top + Inches(v_shift)))
         rendered.add("table")
     else:
         rendered.update(_render_bullets_general(slide, sl, body, theme))
@@ -1941,7 +2169,7 @@ def _render_milestone_timeline(slide, sl: dict[str, Any], body: dict[str, float]
     """Horizontal milestone timeline axis: ○ — ○ — ○ — ● directly on pure white."""
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
-    milestones = sl.get("milestones") or []
+    milestones = sl.get("milestones") or sl.get("events") or (sl.get("timeline") if isinstance(sl.get("timeline"), list) else None) or sl.get("items") or []
     rendered: set[str] = set()
 
     if not milestones:
@@ -2002,9 +2230,10 @@ def _render_milestone_timeline(slide, sl: dict[str, Any], body: dict[str, float]
             m_title, theme, 14.0, pal["accent_text"] if is_filled else pal["text"], bold=True, align="center", line_spacing=1.20
         )
         if m_desc:
+            desc_align = "left" if _estimate_lines(m_desc, col_w * 0.92, 12.0) >= 2 else "center"
             _add_jp_textbox(
                 slide, cx - col_w * 0.46, axis_y + dot_d / 2.0 + 0.80, col_w * 0.92, max(0.8, bottom - (axis_y + dot_d / 2.0 + 0.82)),
-                m_desc, theme, 12.0, pal["text_sub"], align="center", line_spacing=1.24
+                m_desc, theme, 12.0, pal["text_sub"], align=desc_align, line_spacing=1.24
             )
     return rendered
 
@@ -2013,7 +2242,7 @@ def _render_kpi_highlights(slide, sl: dict[str, Any], body: dict[str, float], th
     """KPI highlights (`数字で見る`): Brand Circles OR Open Typographic — zero gray top-border cards."""
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
-    kpis = sl.get("kpis") or []
+    kpis = sl.get("kpis") or sl.get("metrics") or sl.get("stats") or sl.get("cards") or []
     rendered: set[str] = set()
     if not kpis and sl.get("hero_metric"):
         hm = sl["hero_metric"]
@@ -2023,7 +2252,12 @@ def _render_kpi_highlights(slide, sl: dict[str, Any], body: dict[str, float], th
         return _render_bullets_general(slide, sl, body, theme)
 
     kpi_style = (sl.get("kpi_style") or "circles").strip().lower()
-    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
+    raw_b = sl.get("bullets") or sl.get("items") or sl.get("points") or []
+    if isinstance(raw_b, str):
+        raw_b = [ln for ln in raw_b.splitlines() if ln.strip()]
+    bullets = [str(b) for b in raw_b if str(b).strip()]
+    if not bullets and isinstance(sl.get("body"), str) and sl["body"].strip():
+        bullets = [ln.strip() for ln in sl["body"].splitlines() if ln.strip()]
     n = min(4, len(kpis))
 
     if kpi_style == "circles":
@@ -2069,8 +2303,11 @@ def _render_kpi_highlights(slide, sl: dict[str, Any], body: dict[str, float], th
                 r1.text = m.group(1)
                 num_pt = 32.0 if len(m.group(1)) <= 5 else 27.0
                 _set_run_font(r1, theme["font"], num_pt, txt_c, bold=True, min_pt=theme["min_pt"], lang=theme["lang"], latin_font=theme["latin_font"])
+                unit_str = m.group(2).strip()
+                # Authentic JP typography: no awkward space before CJK counters (万/億/件/社/名/%)
+                needs_space = bool(unit_str and unit_str[0].isascii() and unit_str[0].isalpha())
                 r2 = np.add_run()
-                r2.text = f" {m.group(2)}"
+                r2.text = f" {unit_str}" if needs_space else unit_str
                 _set_run_font(r2, theme["font"], 14.0, txt_c, bold=True, min_pt=theme["min_pt"], lang=theme["lang"], latin_font=theme["latin_font"])
             else:
                 r1 = np.add_run()
@@ -2100,7 +2337,9 @@ def _render_kpi_highlights(slide, sl: dict[str, Any], body: dict[str, float], th
         _add_jp_textbox(slide, kx + 0.18, y_top, col_w - 0.36, 0.38, str(kpi.get("label") or ""), theme, 13.0, pal["text_sub"], bold=True, align="center")
         _add_jp_textbox(slide, kx + 0.10, y_top + 0.44, col_w - 0.20, 0.92, str(kpi.get("value") or ""), theme, 38.0, pal["accent_text"], bold=True, align="center", anchor="middle")
         if kpi.get("note"):
-            _add_jp_textbox(slide, kx + 0.18, y_top + 1.44, col_w - 0.36, 0.55, str(kpi["note"]), theme, 11.5, pal["muted"], align="center")
+            note_txt = str(kpi["note"])
+            note_align = "left" if _estimate_lines(note_txt, col_w - 0.36, 11.5) >= 2 else "center"
+            _add_jp_textbox(slide, kx + 0.18, y_top + 1.44, col_w - 0.36, 0.55, note_txt, theme, 11.5, pal["muted"], align=note_align)
     if bullets:
         b_top = y_top + 2.25
         _add_jp_bullets(slide, x, b_top, w, max(0.8, bottom - b_top), bullets, theme, font_pt=13.5)
@@ -2113,7 +2352,12 @@ def _render_summary_horensou(slide, sl: dict[str, Any], body: dict[str, float], 
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
     callout = (sl.get("callout") or "").strip()
-    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
+    raw_b = sl.get("bullets") or sl.get("items") or sl.get("points") or []
+    if isinstance(raw_b, str):
+        raw_b = [ln for ln in raw_b.splitlines() if ln.strip()]
+    bullets = [str(b) for b in raw_b if str(b).strip()]
+    if not bullets and isinstance(sl.get("body"), str) and sl["body"].strip():
+        bullets = [ln.strip() for ln in sl["body"].splitlines() if ln.strip()]
     has_table = bool(sl.get("table") and sl["table"].get("headers"))
     rendered: set[str] = set()
 
@@ -2166,80 +2410,214 @@ def _render_summary_horensou(slide, sl: dict[str, Any], body: dict[str, float], 
 
 
 def _render_two_col(slide, sl: dict[str, Any], body: dict[str, float], theme: dict[str, Any], is_as_is_to_be: bool = False) -> set[str]:
-    """Single-layer two-column hierarchy: neutral borderless tint -> optional arrow -> pure white focal panel."""
+    """Authentic Japanese two-column layout:
+    - Standard `two_col`: open typographic columns on pure white separated by whitespace + single crisp hairline (ZERO giant empty boxes).
+    - `as_is_to_be`: content-fitted height (never stretches 2 bullets to full slide height), soft borderless left panel -> arrow -> focal bordered white right panel.
+    """
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
-    gap = 0.56 if is_as_is_to_be else 0.40
+    callout = (sl.get("callout") or "").strip()
+    takeaway_h = 0.52 if callout else 0.0
+    avail_h = max(1.6, h - (takeaway_h + 0.24 if callout else 0.0))
+    gap = 0.60 if is_as_is_to_be else 0.52
     col_w = (w - gap) / 2.0
     left_x, right_x = x, x + col_w + gap
     rendered: set[str] = set()
 
+    lang_code = str(theme.get("lang") or "ja-JP").lower()
+    if lang_code.startswith("vi"):
+        def_l = "Hiện trạng (As-Is)" if is_as_is_to_be else "Bối cảnh / Hiện trạng"
+        def_r = "Đề xuất (To-Be)" if is_as_is_to_be else "Giải pháp / Điểm chính"
+    elif lang_code.startswith("en"):
+        def_l = "Current (As-Is)" if is_as_is_to_be else "Context / Current"
+        def_r = "Proposed (To-Be)" if is_as_is_to_be else "Approach / Outcome"
+    else:
+        def_l = "現行（As-Is）" if is_as_is_to_be else "現状・前提"
+        def_r = "提案（To-Be）" if is_as_is_to_be else "方針・効果"
+
+    def _col_bullets(c_obj: Any) -> list[str]:
+        if not isinstance(c_obj, dict):
+            return []
+        raw = c_obj.get("bullets") or c_obj.get("items") or c_obj.get("points") or []
+        if isinstance(raw, str):
+            raw = [ln for ln in raw.splitlines() if ln.strip()]
+        out_b = [str(b) for b in raw if str(b).strip()]
+        if not out_b:
+            fallback_txt = str(c_obj.get("desc") or c_obj.get("text") or c_obj.get("body") or "").strip()
+            if fallback_txt:
+                out_b = [ln.strip() for ln in fallback_txt.splitlines() if ln.strip()]
+        return out_b
+
     cols = sl.get("columns")
     if isinstance(cols, list) and len(cols) >= 2:
-        l_title = str(cols[0].get("title") or ("現行（As-Is）" if is_as_is_to_be else "現状・前提"))
-        r_title = str(cols[1].get("title") or ("提案（To-Be）" if is_as_is_to_be else "方針・効果"))
-        l_bullets = cols[0].get("bullets") or []
-        r_bullets = cols[1].get("bullets") or []
+        l_title = str(cols[0].get("title") or cols[0].get("heading") or def_l)
+        r_title = str(cols[1].get("title") or cols[1].get("heading") or def_r)
+        l_bullets = _col_bullets(cols[0])
+        r_bullets = _col_bullets(cols[1])
+    elif isinstance(sl.get("left"), dict) or isinstance(sl.get("right"), dict):
+        l_obj = sl.get("left") if isinstance(sl.get("left"), dict) else {}
+        r_obj = sl.get("right") if isinstance(sl.get("right"), dict) else {}
+        l_title = str(l_obj.get("title") or l_obj.get("heading") or def_l)
+        r_title = str(r_obj.get("title") or r_obj.get("heading") or def_r)
+        l_bullets = _col_bullets(l_obj)
+        r_bullets = _col_bullets(r_obj)
+    elif isinstance(sl.get("as_is"), dict) or isinstance(sl.get("to_be"), dict):
+        l_obj = sl.get("as_is") if isinstance(sl.get("as_is"), dict) else {}
+        r_obj = sl.get("to_be") if isinstance(sl.get("to_be"), dict) else {}
+        l_title = str(l_obj.get("title") or l_obj.get("heading") or def_l)
+        r_title = str(r_obj.get("title") or r_obj.get("heading") or def_r)
+        l_bullets = _col_bullets(l_obj)
+        r_bullets = _col_bullets(r_obj)
+    elif sl.get("left_bullets") or sl.get("right_bullets"):
+        l_title = str(sl.get("left_title") or def_l)
+        r_title = str(sl.get("right_title") or def_r)
+        l_bullets = [str(b) for b in (sl.get("left_bullets") or []) if str(b).strip()]
+        r_bullets = [str(b) for b in (sl.get("right_bullets") or []) if str(b).strip()]
     else:
         all_b = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
         mid = max(1, (len(all_b) + 1) // 2)
-        l_title = "現行（As-Is）" if is_as_is_to_be else "現状・前提"
-        r_title = "提案（To-Be）" if is_as_is_to_be else "方針・効果"
+        l_title, r_title = def_l, def_r
         l_bullets, r_bullets = all_b[:mid], all_b[mid:]
         if all_b:
             rendered.add("bullets")
 
-    # Left: Soft neutral tint (borderless) so it recedes visually
-    _add_flat_rect(slide, left_x, top, col_w, h, fill_hex=pal["surface"], border_hex=None, rounded=True)
-    # Right: Pure white with ONE crisp brand border (single-layer focal anchor!)
-    _add_flat_rect(
-        slide, right_x, top, col_w, h,
-        fill_hex="#FFFFFF", border_hex=pal["accent_graphic"] if is_as_is_to_be else pal["border"], border_pt=1.5 if is_as_is_to_be else 0.75, rounded=True
-    )
+    if not l_bullets and not r_bullets and not sl.get("images"):
+        if sl.get("table"):
+            return _render_table_layout(slide, sl, body, theme)
+        if _has_valid_chart_data(sl.get("chart")):
+            return _render_chart_layout(slide, sl, body, theme)
+
+    max_n = max(len(l_bullets), len(r_bullets), 1)
+    b_pt = 14.0 if max_n <= 3 else (13.0 if max_n <= 5 else 12.0)
+    b_gap = 12.0 if max_n <= 4 else 8.0
+
+    def _needed_h(items: list[str], inner_w: float) -> float:
+        if not items:
+            return 1.2
+        lines_total = sum(max(1, _estimate_lines(BOLD_MARKDOWN_RE.sub(r"\1", it), inner_w - 0.22, b_pt)) for it in items)
+        text_in = (lines_total * (b_pt * 1.38) + max(0, len(items) - 1) * b_gap) / 72.0
+        return 0.72 + text_in + 0.34
+
+    has_right_img = bool(sl.get("images") and not r_bullets)
+    content_h = avail_h if has_right_img else min(avail_h, max(1.95, _needed_h(l_bullets, col_w - 0.44), _needed_h(r_bullets, col_w - 0.44)))
 
     if is_as_is_to_be:
-        tri = slide.shapes.add_shape(MSO_SHAPE.ISOSCELES_TRIANGLE, Inches(left_x + col_w + 0.16), Inches(top + h / 2.0 - 0.16), Inches(0.24), Inches(0.32))
+        # Vertically balance compact As-Is -> To-Be panels so short content never sits inside a giant empty box
+        panel_y = top + max(0.0, (avail_h - content_h) * 0.28)
+        _add_flat_rect(slide, left_x, panel_y, col_w, content_h, fill_hex=pal["surface"], border_hex=None, rounded=False)
+        _add_flat_rect(
+            slide, right_x, panel_y, col_w, content_h,
+            fill_hex="#FFFFFF", border_hex=pal["accent_graphic"], border_pt=1.5, rounded=False
+        )
+        tri = slide.shapes.add_shape(
+            MSO_SHAPE.ISOSCELES_TRIANGLE,
+            Inches(left_x + col_w + 0.18), Inches(panel_y + content_h / 2.0 - 0.16),
+            Inches(0.24), Inches(0.32)
+        )
         tri.rotation = 90.0
         tri.fill.solid()
         tri.fill.fore_color.rgb = _rgb(pal["accent_graphic"])
         tri.line.fill.background()
         _strip_shape_shadow(tri)
 
-    _add_jp_textbox(slide, left_x + 0.24, top + 0.22, col_w - 0.48, 0.36, l_title, theme, 15.5, pal["text_sub"], bold=True, margin_l=0.0)
-    _add_jp_textbox(slide, right_x + 0.24, top + 0.22, col_w - 0.48, 0.36, r_title, theme, 15.5, pal["accent_text"] if is_as_is_to_be else pal["text"], bold=True, margin_l=0.0)
+        _add_jp_textbox(slide, left_x + 0.24, panel_y + 0.20, col_w - 0.48, 0.36, l_title, theme, 15.5, pal["text_sub"], bold=True, margin_l=0.0)
+        _add_jp_textbox(slide, right_x + 0.24, panel_y + 0.20, col_w - 0.48, 0.36, r_title, theme, 15.5, pal["accent_text"], bold=True, margin_l=0.0)
+        _add_hline(slide, left_x + 0.24, panel_y + 0.60, col_w - 0.48, pal["border"], thickness_in=0.010)
+        _add_hline(slide, right_x + 0.24, panel_y + 0.60, col_w - 0.48, pal["accent_graphic"], thickness_in=0.014)
 
-    b_pt = 13.0 if max(len(l_bullets), len(r_bullets)) <= 5 else 12.0
-    b_gap = 12.0 if max(len(l_bullets), len(r_bullets)) <= 5 else 7.0
-    _add_jp_bullets(slide, left_x + 0.24, top + 0.72, col_w - 0.48, h - 0.92, l_bullets, theme, font_pt=b_pt, space_after_pt=b_gap)
-    if sl.get("images") and not r_bullets:
-        _add_image_aspect_safe(slide, right_x + 0.18, top + 0.72, col_w - 0.36, h - 0.90, sl["images"][0], theme)
-        rendered.add("images")
+        _add_jp_bullets(slide, left_x + 0.24, panel_y + 0.72, col_w - 0.48, max(0.8, content_h - 0.88), l_bullets, theme, font_pt=b_pt, space_after_pt=b_gap)
+        if has_right_img:
+            _add_image_aspect_safe(slide, right_x + 0.18, panel_y + 0.72, col_w - 0.36, max(0.8, content_h - 0.88), sl["images"][0], theme)
+            rendered.add("images")
+        else:
+            _add_jp_bullets(slide, right_x + 0.24, panel_y + 0.72, col_w - 0.48, max(0.8, content_h - 0.88), r_bullets, theme, font_pt=b_pt, space_after_pt=b_gap)
     else:
-        _add_jp_bullets(slide, right_x + 0.24, top + 0.72, col_w - 0.48, h - 0.92, r_bullets, theme, font_pt=b_pt, space_after_pt=b_gap)
+        # Open typographic Japanese 2-column layout directly on pure white (no gray/white boxes!)
+        col_y = top + max(0.0, (avail_h - content_h) * 0.14)
+        _add_jp_textbox(slide, left_x, col_y, col_w, 0.38, l_title, theme, 15.5, pal["text"], bold=True, margin_l=0.0)
+        _add_jp_textbox(slide, right_x, col_y, col_w, 0.38, r_title, theme, 15.5, pal["accent_text"], bold=True, margin_l=0.0)
+        _add_hline(slide, left_x, col_y + 0.42, col_w, pal["border_strong"], thickness_in=0.016)
+        _add_hline(slide, right_x, col_y + 0.42, col_w, pal["accent_graphic"], thickness_in=0.020)
+        # Single clean vertical hairline separating the two columns
+        _add_vline(slide, left_x + col_w + gap / 2.0, col_y + 0.06, min(avail_h - 0.10, content_h), pal["border"], thickness_in=0.010)
+
+        body_y = col_y + 0.58
+        body_h = max(0.8, avail_h - (body_y - top))
+        _add_jp_bullets(slide, left_x, body_y, col_w, body_h, l_bullets, theme, font_pt=b_pt, space_after_pt=b_gap)
+        if has_right_img:
+            _add_image_aspect_safe(slide, right_x, body_y, col_w, body_h, sl["images"][0], theme)
+            rendered.add("images")
+        else:
+            _add_jp_bullets(slide, right_x, body_y, col_w, body_h, r_bullets, theme, font_pt=b_pt, space_after_pt=b_gap)
+
+    if callout:
+        badge_default = "Điểm chính" if lang_code.startswith("vi") else ("Key Takeaway" if lang_code.startswith("en") else "示唆")
+        _add_takeaway_strip(slide, x, bottom - takeaway_h, w, takeaway_h, callout, theme, badge=sl.get("callout_badge") or badge_default)
+        rendered.add("callout")
     return rendered
 
 
 def _render_pillars(slide, sl: dict[str, Any], body: dict[str, float], theme: dict[str, Any]) -> set[str]:
-    """Multi-pillar columns: solid colored header bars over open pure-white columns + optional bottom badges."""
+    """Multi-pillar columns: content-fitted Japanese columns with crisp header bars and compact bottom badges (zero giant empty vertical void)."""
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
-    cols = sl.get("columns") or []
+    cols = sl.get("columns") or sl.get("pillars") or sl.get("cards") or []
     rendered: set[str] = set()
     if not cols:
-        cols = [{"title": f"柱 {i+1}", "bullets": [b]} for i, b in enumerate((sl.get("bullets") or [])[:4])]
+        cols = [{"title": f"柱 {i+1}", "bullets": [b]} for i, b in enumerate((sl.get("bullets") or sl.get("items") or [])[:4])]
         if sl.get("bullets"):
             rendered.add("bullets")
+    # Normalize alternate keys inside each pillar column
+    norm_cols: list[dict[str, Any]] = []
+    for c in cols:
+        if not isinstance(c, dict):
+            continue
+        c_bullets = c.get("bullets") or c.get("items") or c.get("points") or []
+        if not c_bullets and (c.get("desc") or c.get("text")):
+            c_bullets = [ln.strip() for ln in str(c.get("desc") or c.get("text")).splitlines() if ln.strip()]
+        norm_cols.append({
+            **c,
+            "title": c.get("title") or c.get("heading") or c.get("name") or "",
+            "bullets": c_bullets,
+            "foot": c.get("foot") or c.get("footer") or c.get("badge") or c.get("note") or "",
+        })
+    cols = norm_cols
+    if not cols:
+        return _render_bullets_general(slide, sl, body, theme)
     n = max(1, min(4, len(cols)))
     gap = 0.30
     col_w = (w - gap * (n - 1)) / n
 
     has_callout = bool(sl.get("callout"))
     takeaway_h = 0.52 if has_callout else 0.0
-    col_bottom = bottom - (takeaway_h + 0.24 if has_callout else 0.0)
+    max_col_bottom = bottom - (takeaway_h + 0.24 if has_callout else 0.0)
+    avail_total_h = max(1.8, max_col_bottom - top)
     has_any_foot = any(c.get("foot") for c in cols[:n])
     foot_h = 0.44 if has_any_foot else 0.0
-    hdr_h = 0.54
+    hdr_h = 0.52
     any_hl = any(c.get("highlight") for c in cols[:n])
+    has_any_img = any(c.get("image") and Path(str(c["image"])).exists() for c in cols[:n])
+
+    # Estimate actual needed text height so columns never leave a huge 2.5" empty void above foot badges
+    b_pt = 13.5 if n <= 3 else 12.5
+    b_gap = 10.0 if n <= 3 else 8.0
+    if has_any_img:
+        block_h = avail_total_h
+    else:
+        max_bullets_h = 1.15
+        for col in cols[:n]:
+            items = [_strip_manual_bullet(str(b)) for b in (col.get("bullets") or []) if str(b).strip()]
+            if not items:
+                continue
+            lines_sum = sum(max(1, _estimate_lines(BOLD_MARKDOWN_RE.sub(r"\1", it), col_w - 0.36, b_pt)) for it in items)
+            est_in = (lines_sum * (b_pt * 1.40) + max(0, len(items) - 1) * b_gap) / 72.0
+            max_bullets_h = max(max_bullets_h, est_in)
+        needed_h = hdr_h + 0.20 + max_bullets_h + 0.28 + (foot_h + 0.14 if foot_h else 0.0)
+        block_h = min(avail_total_h, max(2.20, needed_h))
+
+    # Vertically balance compact block cleanly inside the body region
+    block_top = top + max(0.0, (avail_total_h - block_h) * 0.22)
+    col_bottom = block_top + block_h
 
     for idx, col in enumerate(cols[:n]):
         cx = x + idx * (col_w + gap)
@@ -2254,21 +2632,21 @@ def _render_pillars(slide, sl: dict[str, Any], body: dict[str, float], theme: di
         hdr_txt = "#FFFFFF" if (is_hl or not any_hl) else pal["text"]
 
         # Crisp solid header strip
-        _add_flat_rect(slide, cx, top, col_w, hdr_h, fill_hex=hdr_bg)
+        _add_flat_rect(slide, cx, block_top, col_w, hdr_h, fill_hex=hdr_bg)
         _add_jp_textbox(
-            slide, cx + 0.14, top, col_w - 0.28, hdr_h,
+            slide, cx + 0.14, block_top, col_w - 0.28, hdr_h,
             str(col.get("title") or ""), theme, 14.0, hdr_txt, bold=True, align="center", anchor="middle", margin_l=0.0
         )
 
-        # Content directly on PURE WHITE (optional subtle border only on highlighted column!)
-        body_y = top + hdr_h + 0.18
-        body_avail = max(1.2, col_bottom - foot_h - body_y - (0.14 if foot_h else 0.0))
+        # Content directly on PURE WHITE; highlighted column gets a compact content-fitted border (never stretched to floor!)
+        body_y = block_top + hdr_h + 0.18
+        body_avail = max(1.0, col_bottom - foot_h - body_y - (0.14 if foot_h else 0.0))
         if is_hl:
-            _add_flat_rect(slide, cx, top + hdr_h, col_w, col_bottom - (top + hdr_h), fill_hex="#FFFFFF", border_hex=pal["accent_graphic"], border_pt=1.0)
+            _add_flat_rect(slide, cx, block_top + hdr_h, col_w, col_bottom - (block_top + hdr_h), fill_hex="#FFFFFF", border_hex=pal["accent_graphic"], border_pt=1.0)
         if col.get("image") and Path(str(col["image"])).exists():
-            _add_image_aspect_safe(slide, cx, top + hdr_h + 0.10, col_w, body_avail, {"path": col["image"], "fit": "cover"}, theme)
+            _add_image_aspect_safe(slide, cx, block_top + hdr_h + 0.10, col_w, body_avail, {"path": col["image"], "fit": "cover"}, theme)
         else:
-            _add_jp_bullets(slide, cx + 0.10, body_y, col_w - 0.20, body_avail, col.get("bullets") or [], theme, font_pt=13.0, space_after_pt=9.0)
+            _add_jp_bullets(slide, cx + 0.12, body_y, col_w - 0.24, body_avail, col.get("bullets") or [], theme, font_pt=b_pt, space_after_pt=b_gap)
 
         if col.get("foot"):
             fy = col_bottom - foot_h
@@ -2288,9 +2666,17 @@ def _render_chevron_flow(slide, sl: dict[str, Any], body: dict[str, float], them
     """Horizontal chevron process flow + open white bullets + deliverable boxes + optional takeaway."""
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
-    steps = sl.get("steps") or [
+    raw_steps = sl.get("steps") or sl.get("stages") or sl.get("phases") or sl.get("nodes") or []
+    steps = [
+        {
+            **st,
+            "title": st.get("title") or st.get("name") or st.get("label") or f"工程 {i+1}",
+            "bullets": st.get("bullets") or st.get("items") or ([str(st.get("detail") or st.get("desc") or st.get("text"))] if (st.get("detail") or st.get("desc") or st.get("text")) else []),
+        }
+        for i, st in enumerate(raw_steps) if isinstance(st, dict)
+    ] or [
         {"title": f"Step {i+1}", "bullets": [_strip_manual_bullet(str(b))]}
-        for i, b in enumerate((sl.get("bullets") or [])[:5])
+        for i, b in enumerate((sl.get("bullets") or sl.get("items") or [])[:5])
     ]
     rendered: set[str] = set()
     if sl.get("bullets") and not sl.get("steps"):
@@ -2316,11 +2702,29 @@ def _render_chevron_flow(slide, sl: dict[str, Any], body: dict[str, float], them
         ("#E5EAEF", pal["text"]),
     ]
 
+    # Estimate actual bullet height across steps to optically center the entire flow + callout (zero 3-inch dead void!)
+    b_pt = 12.5 if n <= 4 else 12.0
+    max_bullets_h = 0.70
+    for st in steps[:n]:
+        d_list = st.get("bullets") if isinstance(st.get("bullets"), list) else ([str(st.get("detail"))] if st.get("detail") else [])
+        clean_d = [_strip_manual_bullet(str(b)) for b in d_list if str(b).strip()]
+        if clean_d:
+            lines_s = sum(max(1, _estimate_lines(BOLD_MARKDOWN_RE.sub(r"\1", it), max(1.0, step_w - 0.14), b_pt)) for it in clean_d)
+            est_h = (lines_s * (b_pt * 1.42) + max(0, len(clean_d) - 1) * 10.0) / 72.0
+            max_bullets_h = max(max_bullets_h, est_h)
+    max_bullets_cap = max(0.9, h - chev_h - 0.24 - (out_h + 0.24 if has_out else 0.0) - (takeaway_h + 0.40 if has_callout else 0.0))
+    eff_bullets_h = min(max_bullets_cap, max_bullets_h + 0.14)
+    total_block_h = chev_h + 0.24 + eff_bullets_h + (out_h + 0.22 if has_out else 0.0) + (takeaway_h + 0.40 if has_callout else 0.0)
+    flow_top = top + min(0.85, max(0.0, (h - total_block_h) * 0.36))
+    b_top = flow_top + chev_h + 0.24
+    out_top = min(bottom - takeaway_h - (0.32 if has_callout else 0.0) - out_h, b_top + eff_bullets_h + 0.20)
+    flow_bottom = (out_top + out_h) if has_out else (b_top + eff_bullets_h)
+
     for idx, st in enumerate(steps[:n]):
         sx = x + idx * (step_w + gap)
         fill_c, txt_c = tones[min(idx, len(tones) - 1)]
 
-        chev = slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(sx), Inches(top), Inches(step_w), Inches(chev_h))
+        chev = slide.shapes.add_shape(MSO_SHAPE.CHEVRON, Inches(sx), Inches(flow_top), Inches(step_w), Inches(chev_h))
         chev.fill.solid()
         chev.fill.fore_color.rgb = _rgb(fill_c)
         chev.line.fill.background()
@@ -2335,11 +2739,8 @@ def _render_chevron_flow(slide, sl: dict[str, Any], body: dict[str, float], them
         _set_run_font(r, theme["font"], 13.0, txt_c, bold=True, min_pt=theme["min_pt"], lang=theme["lang"], latin_font=theme["latin_font"])
 
         # Open white bullets directly beneath chevron (NO gray box!)
-        b_top = top + chev_h + 0.24
-        out_top = bottom - takeaway_h - (0.28 if has_callout else 0.0) - out_h
-        b_h = max(1.0, out_top - b_top - 0.16)
         detail_list = st.get("bullets") if isinstance(st.get("bullets"), list) else ([str(st.get("detail"))] if st.get("detail") else [])
-        _add_jp_bullets(slide, sx + 0.04, b_top, step_w - 0.08, b_h, detail_list, theme, font_pt=12.0, space_after_pt=10.0)
+        _add_jp_bullets(slide, sx + 0.04, b_top, step_w - 0.08, eff_bullets_h, detail_list, theme, font_pt=b_pt, space_after_pt=10.0)
 
         # Deliverable box (`成果物` or custom `out_label`)
         deliv = str(st.get("out") or st.get("deliverable") or "").strip()
@@ -2350,7 +2751,8 @@ def _render_chevron_flow(slide, sl: dict[str, Any], body: dict[str, float], them
             _add_jp_textbox(slide, sx + 0.14, out_top + 0.24, step_w - 0.28, 0.28, deliv, theme, 12.0, pal["text"], bold=True, margin_l=0.0)
 
     if has_callout:
-        _add_takeaway_strip(slide, x, bottom - takeaway_h, w, takeaway_h, str(sl["callout"]), theme, badge=sl.get("callout_badge") or "示唆")
+        callout_y = min(bottom - takeaway_h, flow_bottom + 0.38)
+        _add_takeaway_strip(slide, x, callout_y, w, takeaway_h, str(sl["callout"]), theme, badge=sl.get("callout_badge") or "示唆")
         rendered.add("callout")
     return rendered
 
@@ -2359,11 +2761,16 @@ def _render_table_layout(slide, sl: dict[str, Any], body: dict[str, float], them
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
     tbl = sl.get("table")
-    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
+    raw_b = sl.get("bullets") or sl.get("items") or sl.get("points") or []
+    if isinstance(raw_b, str):
+        raw_b = [ln for ln in raw_b.splitlines() if ln.strip()]
+    bullets = [str(b) for b in raw_b if str(b).strip()]
+    if not bullets and isinstance(sl.get("body"), str) and sl["body"].strip():
+        bullets = [ln.strip() for ln in sl["body"].splitlines() if ln.strip()]
     callout = (sl.get("callout") or "").strip()
     rendered: set[str] = set()
 
-    if tbl and sl.get("chart"):
+    if tbl and _has_valid_chart_data(sl.get("chart")):
         gap = 0.42
         chart_first = bool(sl.get("chart_left", False))
         n_cols = len(tbl.get("headers") or [])
@@ -2396,7 +2803,8 @@ def _render_table_layout(slide, sl: dict[str, Any], body: dict[str, float], them
             rendered.add("chart")
         return rendered
 
-    if tbl and bullets and len(tbl.get("headers") or []) <= 4:
+    has_substantive_bullets = len(bullets) >= 2 or (len(bullets) == 1 and len(bullets[0]) >= 85)
+    if tbl and has_substantive_bullets and len(tbl.get("headers") or tbl.get("columns") or []) <= 4:
         gap = 0.40
         left_w = w * 0.56
         right_w = w - left_w - gap
@@ -2411,13 +2819,20 @@ def _render_table_layout(slide, sl: dict[str, Any], body: dict[str, float], them
     if tbl:
         takeaway_h = 0.56 if callout else (0.95 if bullets else 0.0)
         tbl_max_h = max(1.6, h - (takeaway_h + 0.28 if takeaway_h else 0.0))
+        before_len = len(slide.shapes)
         actual_h = _add_jp_table(slide, x, top, w, tbl_max_h, tbl, theme)
         rendered.add("table")
+        total_block_h = actual_h + (takeaway_h + 0.28 if takeaway_h else 0.0)
+        v_shift = min(0.75, max(0.0, (h - total_block_h) * 0.36))
+        if v_shift > 0.04 and len(slide.shapes) > before_len:
+            for sh in list(slide.shapes)[before_len:]:
+                sh.top = int(round(sh.top + Inches(v_shift)))
+        eff_tbl_bottom = top + v_shift + actual_h
         if callout:
-            _add_takeaway_strip(slide, x, min(bottom - takeaway_h, top + actual_h + 0.28), w, takeaway_h, callout, theme, badge=sl.get("callout_badge") or "示唆")
+            _add_takeaway_strip(slide, x, min(bottom - takeaway_h, eff_tbl_bottom + 0.28), w, takeaway_h, callout, theme, badge=sl.get("callout_badge") or "示唆")
             rendered.add("callout")
         elif bullets:
-            b_top = min(bottom - takeaway_h, top + actual_h + 0.24)
+            b_top = min(bottom - takeaway_h, eff_tbl_bottom + 0.24)
             _add_jp_bullets(slide, x, b_top, w, max(0.6, bottom - b_top), bullets, theme, font_pt=12.5)
             rendered.add("bullets")
         return rendered
@@ -2430,12 +2845,19 @@ def _render_chart_layout(slide, sl: dict[str, Any], body: dict[str, float], them
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
     chart_dict = sl.get("chart")
-    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
+    raw_b = sl.get("bullets") or sl.get("items") or sl.get("points") or []
+    if isinstance(raw_b, str):
+        raw_b = [ln for ln in raw_b.splitlines() if ln.strip()]
+    bullets = [str(b) for b in raw_b if str(b).strip()]
+    if not bullets and isinstance(sl.get("body"), str) and sl["body"].strip():
+        bullets = [ln.strip() for ln in sl["body"].splitlines() if ln.strip()]
     callout = (sl.get("callout") or "").strip()
     hm = sl.get("hero_metric")
     rendered: set[str] = set()
 
-    if not chart_dict:
+    if not _has_valid_chart_data(chart_dict):
+        if sl.get("table"):
+            return _render_table_layout(slide, sl, body, theme)
         return _render_bullets_general(slide, sl, body, theme)
 
     takeaway_h = 0.54 if callout else 0.0
@@ -2474,13 +2896,18 @@ def _render_timeline_gantt(slide, sl: dict[str, Any], body: dict[str, float], th
     pal = theme["palette"]
     cud = theme["cud"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
-    tl = sl.get("timeline") or {}
+    tl_raw = sl.get("timeline")
+    if isinstance(tl_raw, list) and tl_raw:
+        return _render_milestone_timeline(slide, sl, body, theme)
+    tl = tl_raw if isinstance(tl_raw, dict) else {}
     periods: list[str] = [str(p) for p in (tl.get("periods") or [])]
     tasks: list[dict[str, Any]] = tl.get("tasks") or []
     holidays: dict[int, str] = {int(k): str(v) for k, v in (tl.get("holidays") or {}).items()}
     rendered: set[str] = set()
 
     if not periods or not tasks:
+        if sl.get("milestones"):
+            return _render_milestone_timeline(slide, sl, body, theme)
         if sl.get("table"):
             return _render_table_layout(slide, sl, body, theme)
         return _render_chevron_flow(slide, sl, body, theme)
@@ -2518,7 +2945,16 @@ def _render_timeline_gantt(slide, sl: dict[str, Any], body: dict[str, float], th
     row_h = min(0.56, (gantt_h - header_h) / max(1, n_tasks))
     actual_gantt_h = header_h + row_h * n_tasks
 
+    # Draw header background and holiday/grid background layers BEFORE border lines
+    # so shaded holiday columns never paint over the header bottom border.
     _add_flat_rect(slide, x, gantt_top, w, header_h, fill_hex=pal["header_bg"])
+    for p_i in range(n_p):
+        cx = grid_x + p_i * col_w
+        if p_i in holidays:
+            _add_flat_rect(slide, cx, gantt_top + header_h, col_w, actual_gantt_h - header_h, fill_hex="#F1F3F5")
+        if p_i > 0:
+            _add_vline(slide, cx, gantt_top + header_h, actual_gantt_h - header_h, "#E5E7EB", thickness_in=0.008)
+
     _add_hline(slide, x, gantt_top, w, pal["border_strong"], thickness_in=0.014)
     _add_hline(slide, x, gantt_top + header_h, w, pal["border_strong"], thickness_in=0.016)
 
@@ -2528,7 +2964,6 @@ def _render_timeline_gantt(slide, sl: dict[str, Any], body: dict[str, float], th
     for p_i, p_lbl in enumerate(display_periods):
         cx = grid_x + p_i * col_w
         if p_i in holidays:
-            _add_flat_rect(slide, cx, gantt_top + header_h, col_w, actual_gantt_h - header_h, fill_hex="#F1F3F5")
             _add_jp_textbox(
                 slide, cx, gantt_top + 0.02, col_w, header_h - 0.04,
                 f"{p_lbl}\n{holidays[p_i]}" if p_lbl else holidays[p_i],
@@ -2536,8 +2971,6 @@ def _render_timeline_gantt(slide, sl: dict[str, Any], body: dict[str, float], th
             )
         elif p_lbl:
             _add_jp_textbox(slide, cx, gantt_top, col_w, header_h, p_lbl, theme, theme["min_pt"], pal["text"], bold=True, align="center", anchor="middle")
-        if p_i > 0:
-            _add_vline(slide, cx, gantt_top + header_h, actual_gantt_h - header_h, "#E5E7EB", thickness_in=0.008)
 
     for t_i, task in enumerate(tasks):
         ry = gantt_top + header_h + t_i * row_h
@@ -2587,7 +3020,12 @@ def _render_timeline_gantt(slide, sl: dict[str, Any], body: dict[str, float], th
 def _render_bullets_general(slide, sl: dict[str, Any], body: dict[str, float], theme: dict[str, Any]) -> set[str]:
     pal = theme["palette"]
     x, w, top, bottom, h = body["x"], body["w"], body["top"], body["bottom"], body["h"]
-    bullets = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
+    raw_b = sl.get("bullets") or sl.get("items") or sl.get("points") or []
+    if isinstance(raw_b, str):
+        raw_b = [ln for ln in raw_b.splitlines() if ln.strip()]
+    bullets = [str(b) for b in raw_b if str(b).strip()]
+    if not bullets and isinstance(sl.get("body"), str) and sl["body"].strip():
+        bullets = [ln.strip() for ln in sl["body"].splitlines() if ln.strip()]
     callout = (sl.get("callout") or "").strip()
     images = sl.get("images") or []
     math_png = sl.get("math_png_path") or ""
@@ -2668,8 +3106,13 @@ def _render_closing(slide, prs, sl: dict[str, Any], meta: dict[str, Any], theme:
     use_pptx_master_close = bool(pm.get("enabled")) and not close_bg
     close_style = (sl.get("closing_style") or ("template" if (close_bg or use_pptx_master_close) else "light")).strip().lower()
     title = (sl.get("title") or meta.get("organization") or "ご清聴ありがとうございました").strip()
-    contact_lines = [str(b) for b in (sl.get("bullets") or []) if str(b).strip()]
-    if contact_lines:
+    # Closing slide (`裏表紙`) only holds thank-you + contact info, never citation lines
+    raw_contact = [str(b).strip() for b in (sl.get("bullets") or []) if str(b).strip()]
+    contact_lines = [
+        c for c in raw_contact
+        if not re.match(r"^(?:出典|出所|※\s*会社紹介資料|Nguồn:|Source:)", _strip_manual_bullet(c), re.IGNORECASE)
+    ]
+    if raw_contact:
         rendered.add("bullets")
 
     if close_style == "template" and (use_pptx_master_close or _add_full_bleed_bg(slide, prs, close_bg)):
@@ -2845,6 +3288,52 @@ def _normalize_diagram_shapes_jp(slide, prs, start_idx: int, theme: dict[str, An
 
 
 def _render_diagram_if_supported(slide, prs, sl: dict[str, Any], body: dict[str, float], theme: dict[str, Any]) -> bool:
+    layout_name = str(sl.get("layout") or "").strip().lower()
+    # Guardrail: in jp-corporate, never render a 2x2 matrix with empty quadrants; convert cleanly to a native comparison table
+    if layout_name == "diagram_matrix":
+        quads = [q for q in (sl.get("quadrants") or []) if isinstance(q, dict)]
+        populated = [
+            q for q in quads
+            if str(q.get("name") or "").strip() or (
+                isinstance(q.get("players"), list) and any(str(p).strip() for p in q["players"])
+            ) or (isinstance(q.get("players"), str) and q["players"].strip())
+        ]
+        if len(populated) < 4 and populated:
+            lang_code = str(theme.get("lang") or "ja-JP").lower()
+            hdrs = (
+                ["Nhóm / Phương án", "Đặc điểm / Đối tượng", "Vị trí"]
+                if lang_code.startswith("vi")
+                else (["Option / Group", "Details", "Position"] if lang_code.startswith("en") else ["区分・選択肢", "内容・特徴", "位置づけ"])
+            )
+            x_axis = str(sl.get("x_axis") or "").strip()
+            y_axis = str(sl.get("y_axis") or "").strip()
+            pos_labels = [
+                f"{sl.get('y_high') or 'High'} / {sl.get('x_low') or 'Low'}",
+                f"{sl.get('y_high') or 'High'} / {sl.get('x_high') or 'High'}",
+                f"{sl.get('y_low') or 'Low'} / {sl.get('x_low') or 'Low'}",
+                f"{sl.get('y_low') or 'Low'} / {sl.get('x_high') or 'High'}",
+            ]
+            rows: list[list[str]] = []
+            hl_row = None
+            for qi, q in enumerate(quads[:4]):
+                q_name = str(q.get("name") or "").strip()
+                raw_p = q.get("players")
+                p_txt = " · ".join(str(p).strip() for p in raw_p if str(p).strip()) if isinstance(raw_p, list) else str(raw_p or "").strip()
+                if not q_name and not p_txt:
+                    continue
+                if q.get("highlight"):
+                    hl_row = len(rows)
+                pos_txt = pos_labels[qi] if qi < len(pos_labels) else "—"
+                if x_axis or y_axis:
+                    pos_txt = f"◎ {pos_txt}" if q.get("highlight") else pos_txt
+                rows.append([q_name or "—", p_txt or "—", pos_txt])
+            if rows:
+                tbl_spec: dict[str, Any] = {"headers": hdrs, "rows": rows}
+                if hl_row is not None:
+                    tbl_spec["highlight_row"] = hl_row
+                _add_jp_table(slide, body["x"], body["top"], body["w"], body["h"], tbl_spec, theme)
+                return True
+
     dg_path = _HERE / "diagram_engine.py"
     if not dg_path.exists():
         return False
@@ -2853,10 +3342,11 @@ def _render_diagram_if_supported(slide, prs, sl: dict[str, Any], body: dict[str,
         return False
     dg = importlib.util.module_from_spec(dg_spec)
     dg_spec.loader.exec_module(dg)
+    lang_prefix = str(theme.get("lang") or "ja-JP").split("-")[0].lower()
     dg_ctx = {
         "palette": theme["palette"],
         "font_family": theme["font"],
-        "language": "ja",
+        "language": lang_prefix if lang_prefix in ("ja", "vi", "en") else "ja",
         "min_font_pt": theme["min_pt"],
     }
     before_count = len(slide.shapes)
@@ -2952,6 +3442,7 @@ def render(prs, spec: dict[str, Any], style: dict[str, Any]) -> list[str]:
             rendered_keys = _render_closing(slide, prs, sl, meta, theme)
         else:
             body = _draw_content_frame(slide, prs, sl, meta, theme, total_slides)
+            shapes_before_body = len(slide.shapes)
 
             if layout_name.startswith("diagram_") and _render_diagram_if_supported(slide, prs, sl, body, theme):
                 rendered_keys = {"diagram"}
@@ -2969,18 +3460,32 @@ def render(prs, spec: dict[str, Any], style: dict[str, Any]) -> list[str]:
                 rendered_keys = _render_two_col(slide, sl, body, theme, is_as_is_to_be=(layout_name == "as_is_to_be"))
             elif layout_name == "pillars_diagram":
                 rendered_keys = _render_pillars(slide, sl, body, theme)
-            elif layout_name == "chevron_flow":
-                rendered_keys = _render_chevron_flow(slide, sl, body, theme)
+            elif layout_name in ("chevron_flow", "process_swimlane"):
+                if sl.get("steps") or not sl.get("table"):
+                    rendered_keys = _render_chevron_flow(slide, sl, body, theme)
+                else:
+                    rendered_keys = _render_table_layout(slide, sl, body, theme)
             elif layout_name == "kpi_highlights":
                 rendered_keys = _render_kpi_highlights(slide, sl, body, theme)
             elif layout_name == "timeline":
                 rendered_keys = _render_timeline_gantt(slide, sl, body, theme)
-            elif layout_name in ("table", "risk_mitigation", "table_chart") or (sl.get("table") and layout_name != "bullets"):
+            elif layout_name in ("table", "risk_mitigation", "table_chart", "alternatives_matrix", "budget_4elem", "roi_effect", "action_plan") or (sl.get("table") and layout_name != "bullets"):
                 rendered_keys = _render_table_layout(slide, sl, body, theme)
             elif layout_name in ("chart", "metric_chart") or sl.get("chart"):
                 rendered_keys = _render_chart_layout(slide, sl, body, theme)
             else:
                 rendered_keys = _render_bullets_general(slide, sl, body, theme)
+
+            # Universal anti-blank-slide safety net: if the selected layout produced 0 body shapes, render whatever content exists!
+            if len(slide.shapes) == shapes_before_body:
+                if sl.get("table"):
+                    rendered_keys = _render_table_layout(slide, sl, body, theme)
+                elif _has_valid_chart_data(sl.get("chart")):
+                    rendered_keys = _render_chart_layout(slide, sl, body, theme)
+                elif sl.get("bullets") or sl.get("items") or sl.get("callout") or sl.get("images"):
+                    rendered_keys = _render_bullets_general(slide, sl, body, theme)
+                if len(slide.shapes) == shapes_before_body:
+                    warnings.append(f"slide {sl['index']}: layout '{layout_name}' produced empty body (no renderable content keys)")
 
             if "bullets" in rendered_keys and sl.get("bullets"):
                 joined = "\n".join(str(b) for b in sl["bullets"])

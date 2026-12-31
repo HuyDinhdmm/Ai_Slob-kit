@@ -12,7 +12,7 @@
 | Chế độ | Khi nào dùng | Số trang | Trọng tâm |
 |---|---|---:|---|
 | **A. Bản ngắn (`compact`)** | `新卒選考` · `インターン自己紹介` (`1–3` phút) · `入社オンボーディング` | **`1–5` trang** *(1 phút: **đúng 1 trang**)* | Họ tên (`ふりがな`), ảnh chân dung sáng rõ, 1 `キャッチコピー`, 1–2 kinh nghiệm `ガクチカ` (STAR), điểm kết nối/sở thích, mục tiêu tham gia. |
-| **B. Bản phỏng vấn / 면談 (`interview`)** | `中途転職` · `カジュアル面談` · `エンジニア面接` (`5–15` phút) | **`8–12` trang** (+ Appendix nếu cần) | Dòng thời gian sự nghiệp, kỹ năng thực chiến, **2–3 trang dự án trọng tâm**, `業務外アウトプット` (GitHub/Zenn/OSS), trục chọn việc (`転職の軸`) / đóng góp cho `貴社`, và mục `本日お話ししたいこと` *(nếu là `カジュアル面談`)*. |
+| **B. Bản phỏng vấn / 面談 (`interview`)** | `中途転職` · `カジュアル面談` · `エンジニア面接` (`5–15` phút) | **`8–12` trang** (+ Appendix nếu cần) | Dòng thời gian sự nghiệp, kỹ năng thực chiến, **2–3 trang dự án trọng tâm**, `業務外アウトプット` (GitHub/Zenn/OSS), trục chọn việc (`転職の軸`) / đóng góp cho `貴社`, và mục `本日お話ししたいこと` *(nếu là `カジュアル面談`)*. |
 
 ### 1.2. Chọn thứ tự kinh nghiệm & khung trình bày dự án
 - **Thứ tự sự nghiệp:**
@@ -20,7 +20,7 @@
   - *Xuôi cũ → mới (`編年体`):* dùng cho `新卒` / người kinh nghiệm ngắn muốn thể hiện quá trình tích lũy.
   - *Theo mảng năng lực (`キャリア式`):* dùng khi chuyển việc nhiều lần — **bắt buộc** kèm bảng `在籍期間一覧` để không che giấu khoảng trống thời gian.
 - **Khung mô tả dự án (chọn 1 theo loại công ty Nhật ứng tuyển):**
-  - **Kiểu `Standard` (hợp SIer / Doanh nghiệp truyền thống):** `期間・業界` → `概要` → `チーム規模・役割` → **`担当フェーズ`** (`要件定義・基本設計・詳細設計・実装・テスト・運用`) → `主な実績` → `開発環境` *(dự án cùng môi trường trong cùng công ty ghi `同環境のため省略`)*.
+  - **Kiểu `Standard` (hợp SIer / Doanh nghiệp truyền thống):** `期間・業界` → `概要` → `チーム規模・役割` → **`担当工程`** (`要件定義・基本設計・詳細設計・実装・テスト・運用`) → `主な実績` → `開発環境` *(dự án cùng môi trường trong cùng công ty ghi `同環境のため省略`)*.
   - **Kiểu `STAR` (hợp Web / Product / Startup / Ngoại doanh):** `Situation` → `Task` → `Action` *(gồm **`技術選定理由`**)* → `Result` *(định lượng)*.
 
 ---
@@ -47,11 +47,11 @@
 1. **表紙 (`cover`):** Tiêu đề rõ mục đích (`自己紹介・ポートフォリオ資料` / `カジュアル面談資料`) + `株式会社〇〇 御中` *(nếu gửi riêng)* + Họ tên kèm **`ふりがな`** (vd. `グエン・バー・ナム`) + `YYYY年MM月DD日`. Ẩn `Page 1/N` và `出典`.
 2. **プロフィール・経歴サマリー (`profile_table` / `timeline`):** Bảng gọn (`氏名・よみ` / `現職・職種` / `得意領域` / `資格・語学` ghi rõ năm đạt như `JLPT N2（2025年7月）` / link GitHub·Zenn·Portfolio) + dòng thời gian `在籍期間`. *(Nếu tên khoa/ngành dễ gây lạ với người Nhật, giải thích ngắn 1 dòng.)*
 3. **保有スキルセット (`profile_table`):** Bảng công nghệ đã dùng thật (`言語・FW` / `クラウド・DB` / `開発工程・語学`) theo tầng năng lực thực tế + thời gian.
-4. **代表実績・ポートフォリオ① — 全体像と役割 (`two_col`):** Bối cảnh, `チーム規模・自分の担当範囲`, `担当フェーズ` (hoặc Situation/Task) + **sơ đồ kiến trúc (`システム構成図`)** / ảnh màn hình thật + `※守秘義務により一部抽象化` (hoặc link Demo/GitHub nếu dự án cá nhân).
-5. **代表実績・ポートフォリオ② — 技術選定・課題解決と成果 (`as_is_to_be` / `table_chart`):** **`技術選定理由`** (tại sao chọn phương án này thay vì phương án khác) → khó khăn gặp phải → hành động của cá nhân → **kết quả có bằng chứng** (tách rõ thành tích team vs cá nhân).
-6. **業務外活動・アウトプット (`table` / `two_col`):** *(Tùy chọn, rất mạnh cho kỹ sư IT Nhật)* Dự án cá nhân, đóng góp OSS, bài kỹ thuật (Zenn/Qiita), slide đăng đàn (SpeakerDeck/LT).
-7. **大切にしている価値観・強み (`pillars_diagram`):** 2–3 nguyên tắc làm việc rút trực tiếp từ thân bài + 1 bài học thật từ thất bại/sự cố.
-8. **転職の軸・貴社で貢献できること (`two_col`):** Trái = Trục chọn môi trường & thế mạnh đã chứng minh → Phải = Bài toán của `貴社` có thể đóng góp ngay + định hướng `3–5年後`. *(Với `カジュアル面談`: thêm khối **`本日お話ししたい・伺いたいこと`** gồm 2–3 câu hỏi chuẩn bị sẵn.)*
+4. **代表実績・ポートフォリオ① — 全体像と役割:** Bối cảnh, `チーム規模・自分の担当範囲`, `担当工程` (hoặc Situation/Task) + **sơ đồ kiến trúc (`システム構成図`)** / ảnh màn hình thật (`bullets` + ảnh hoặc bảng tóm tắt) + `※守秘義務により一部抽象化` (hoặc link Demo/GitHub nếu dự án cá nhân).
+5. **代表実績・ポートフォリオ② — 技術選定・課題解決と成果:** **`技術選定理由`** (tại sao chọn phương án này thay vì phương án khác) → khó khăn gặp phải → hành động của cá nhân → **kết quả có bằng chứng** (dùng `table` / `chevron_flow` / `chart`, tách rõ thành tích team vs cá nhân).
+6. **業務外活動・アウトプット:** *(Tùy chọn, rất mạnh cho kỹ sư IT Nhật)* Bảng (`table`) hoặc danh sách gọn gồm dự án cá nhân, đóng góp OSS, bài kỹ thuật (Zenn/Qiita), slide đăng đàn (SpeakerDeck/LT).
+7. **大切にしている価値観・強み:** 2–3 nguyên tắc làm việc rút trực tiếp từ thân bài + 1 bài học thật từ thất bại/sự cố (trình bày bằng `statement` / `bullets` có cấu trúc hoặc `table` — không ép 3 cột hộp giống nhau).
+8. **転職の軸・貴社で貢献できること:** Trái = Trục chọn môi trường & thế mạnh đã chứng minh → Phải = Bài toán của `貴社` có thể đóng góp ngay + định hướng `3–5年後`. *(Với `カジュアル面談`: thêm khối **`本日お話ししたい・伺いたいこと`** gồm 2–3 câu hỏi chuẩn bị sẵn.)*
 9. **まとめ・連絡先 (`closing`):** 1 câu tóm tắt cam kết + liên hệ (Email / GitHub / Portfolio) + lời cảm ơn trang trọng (không dùng emoji).
 
 *(Với **Chế độ A — 1 trang `就活・インターン`**: gom 4 vùng trên 1 slide gồm Header cá nhân + `ふりがな` + ảnh chân dung / `キャッチコピー` / 1–2 `ガクチカ` theo STAR / `人柄・意気込み`.)*
@@ -74,5 +74,5 @@
 - [ ] Cover có **`ふりがな`**, ngày `YYYY年MM月DD日`, ẩn `Page 1/N`, và không lộ PII nhạy cảm (địa chỉ/SĐT/ngày sinh)?
 - [ ] Toàn bộ mặt slide **100% dùng `貴社`** (0 chữ `御社`), không emoji, không thanh `%`/sao kỹ năng ảo?
 - [ ] Mọi số liệu đều có bằng chứng thật (không dùng `約` che số phỏng đoán) và tách rạch ròi **vai trò cá nhân vs thành tích team**?
-- [ ] Dự án công ty cũ đã ẩn thông tin NDA (`※守秘義務により一部抽象化`) và có đủ `担当フェーズ` hoặc `技術選定理由`?
+- [ ] Dự án công ty cũ đã ẩn thông tin NDA (`※守秘義務により一部抽象化`) và có đủ `担当工程` hoặc `技術選定理由`?
 - [ ] Mọi điểm mạnh trong `要約・自己PR` đều có dẫn chứng cụ thể ở các trang dự án thân bài?

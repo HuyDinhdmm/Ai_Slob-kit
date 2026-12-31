@@ -20,3 +20,5 @@ jobs:
         run: python kit-factory/validate_kits.py
       - name: Run evals (router & smoke checks)
         run: python evals/run_evals.py
+      - name: Run jp-corporate QA regression tests
+        run: python -m pytest evals/test_jp_corporate_qa.py -q
